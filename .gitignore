@@ -1,0 +1,27 @@
+# OS / editors
+.DS_Store
+.vscode/
+.idea/
+~$*
+
+# Python
+__pycache__/
+*.py[cod]
+.venv/
+venv/
+.pytest_cache/
+.coverage
+htmlcov/
+
+# Environment files (keep examples)
+.env
+.env.*
+!.env.example
+
+# Node / Next.js (also covered in frontend/.gitignore)
+node_modules/
+.next/
+
+# Temporary uploads — raw files must never be committed
+backend/tmp/
+uploads/

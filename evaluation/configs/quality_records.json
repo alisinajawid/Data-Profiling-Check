@@ -1,0 +1,16 @@
+{
+  "record_id_column": "record_id",
+  "required_columns": ["record_id", "category", "quantity"],
+  "key_columns": ["record_id"],
+  "check_duplicate_rows": true,
+  "range_rules": [{ "column": "quantity", "min": 0, "max": 1000 }],
+  "date_rules": [{ "column": "event_date", "format": "%Y-%m-%d" }],
+  "consistency_rules": [
+    {
+      "name": "line total",
+      "total_column": "total",
+      "factor_columns": ["quantity", "unit_price"],
+      "tolerance": 0.01
+    }
+  ]
+}

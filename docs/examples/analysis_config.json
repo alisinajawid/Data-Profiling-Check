@@ -1,0 +1,25 @@
+{
+  "record_id_column": "record_id",
+  "required_columns": ["record_id", "category", "quantity"],
+  "key_columns": ["record_id"],
+  "check_duplicate_rows": true,
+  "range_rules": [{ "column": "quantity", "min": 0, "max": 1000 }],
+  "type_rules": [{ "column": "unit_price", "expected_type": "numeric" }],
+  "date_rules": [{ "column": "event_date", "format": "%Y-%m-%d" }],
+  "consistency_rules": [
+    {
+      "name": "total = quantity × unit_price",
+      "total_column": "total",
+      "factor_columns": ["quantity", "unit_price"],
+      "tolerance": 0.01
+    }
+  ],
+  "anomaly": {
+    "columns": ["unit_price"],
+    "iqr_multiplier": 1.5,
+    "use_isolation_forest": false,
+    "isolation_forest_contamination": 0.05,
+    "random_state": 42
+  },
+  "sheet_name": null
+}

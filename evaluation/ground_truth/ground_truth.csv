@@ -1,0 +1,9 @@
+fixture_name,record_id,issue_type,column_name,expected_value,expected_check
+quality_records,R007,missing_required,category,,completeness.required
+quality_records,R011,duplicate_key,record_id,R011,uniqueness.key
+quality_records,R020,out_of_range,quantity,5000,validity.range
+quality_records,R025,invalid_date,event_date,2026-13-45,validity.date
+quality_records,R030,inconsistent_total,total,204.00,consistency.product
+numeric_anomalies,M013,injected_anomaly,measurement,412.00,anomaly.iqr
+numeric_anomalies,M027,injected_anomaly,measurement,-95.00,anomaly.iqr
+numeric_anomalies,M041,injected_anomaly,measurement,380.50,anomaly.iqr
