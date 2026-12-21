@@ -1,0 +1,146 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<title>How Tidyset works</title>
+<style>
+  @page { size: A4; margin: 16mm 16mm 18mm; }
+  * { box-sizing: border-box; }
+  body { font-family: "IBM Plex Sans", -apple-system, "Helvetica Neue", Arial, sans-serif; color: #14171f; font-size: 10pt; line-height: 1.45; margin: 0; }
+  h1 { font-size: 24pt; letter-spacing: -0.02em; margin: 0 0 4pt; }
+  h2 { break-after: avoid; font-size: 13pt; margin: 14pt 0 6pt; padding-top: 6pt; border-top: 1px solid #e3e6eb; }
+  h3 { font-size: 10.5pt; margin: 0 0 3pt; }
+  p { margin: 0 0 6pt; }
+  .muted { color: #5e6675; }
+  .lead { font-size: 11pt; color: #3a404d; max-width: 150mm; }
+  .brand { display: flex; align-items: center; gap: 6pt; font-weight: 600; font-size: 11pt; margin-bottom: 14pt; }
+  .mark { display: grid; grid-template-columns: repeat(3, 5pt); gap: 1.5pt; }
+  .mark span { width: 5pt; height: 5pt; border-radius: 1pt; background: #cfd4dc; }
+  .mark span.on { background: #1f5bd8; }
+
+  .flow { display: grid; grid-template-columns: repeat(5, 1fr); gap: 6pt; margin: 12pt 0 4pt; }
+  .flow div { border: 1px solid #e3e6eb; border-radius: 6pt; padding: 8pt; background: #f5f6f8; }
+  .flow b { display: block; color: #1f5bd8; font-size: 8pt; letter-spacing: 0.04em; text-transform: uppercase; }
+  .flow strong { display: block; margin: 1pt 0 2pt; }
+  .flow span { font-size: 8.5pt; color: #5e6675; }
+
+  .step { display: grid; grid-template-columns: 84mm 1fr; gap: 10pt; align-items: start; margin: 10pt 0; break-inside: avoid; }
+  .step img { width: 100%; border: 1px solid #e3e6eb; border-radius: 4pt; }
+  .num { display: inline-flex; width: 15pt; height: 15pt; border-radius: 50%; background: #e9f0fd; color: #1f5bd8; font-weight: 600; font-size: 8.5pt; align-items: center; justify-content: center; margin-right: 4pt; }
+  ul { margin: 2pt 0 6pt; padding-left: 13pt; }
+  li { margin: 1.5pt 0; }
+
+  .cols { display: grid; grid-template-columns: 1fr 1fr; gap: 10pt; }
+  .box { border: 1px solid #e3e6eb; border-radius: 6pt; padding: 9pt 10pt; break-inside: avoid; }
+  .box.blue { background: #e9f0fd; border-color: #c9dafa; }
+  code { font-family: "IBM Plex Mono", Menlo, monospace; font-size: 8.5pt; background: #f5f6f8; padding: 0 2pt; border-radius: 2pt; }
+  pre { font-family: "IBM Plex Mono", Menlo, monospace; font-size: 8pt; background: #f5f6f8; border: 1px solid #e3e6eb; border-radius: 4pt; padding: 6pt 8pt; margin: 4pt 0; white-space: pre-wrap; }
+  .page-break { break-before: page; }
+  .foot { margin-top: 14pt; font-size: 8pt; color: #8d94a1; }
+  .red { color: #c2362b; } .amber { color: #a85a06; }
+</style>
+</head>
+<body>
+
+<div class="brand"><div class="mark"><span></span><span></span><span></span><span></span><span></span><span class="on"></span><span></span><span></span><span></span></div>Tidyset</div>
+
+<h1>How Tidyset works</h1>
+<p class="lead">Tidyset checks a CSV or Excel file, shows exactly which cells have problems and why, and helps you fix them one approved step at a time. It never changes your data without your approval, and it always keeps the original file.</p>
+
+<div class="flow">
+  <div><b>Step 1</b><strong>Sign in</strong><span>Google or an emailed link. No password.</span></div>
+  <div><b>Step 2</b><strong>Upload</strong><span>A CSV or XLSX file, up to 10 MB.</span></div>
+  <div><b>Step 3</b><strong>Review</strong><span>See every problem, with its row and the reason.</span></div>
+  <div><b>Step 4</b><strong>Clean</strong><span>Preview a fix, then approve it.</span></div>
+  <div><b>Step 5</b><strong>Download</strong><span>The clean file as CSV or Excel.</span></div>
+</div>
+
+<h2>1. Sign in and upload</h2>
+<div class="step">
+  <img src="img/sign-in.jpg" alt="Sign-in page">
+  <div>
+    <h3><span class="num">1</span>Sign in</h3>
+    <p>Choose <b>Continue with Google</b>, or type your email and use the link or 6-digit code you receive. Signing in the first time creates your account. Your files and reports are visible only to you.</p>
+  </div>
+</div>
+<div class="step">
+  <img src="img/upload.jpg" alt="Upload page">
+  <div>
+    <h3><span class="num">2</span>Upload a file</h3>
+    <p>Open <b>Upload a file</b>, drop a <code>.csv</code> or <code>.xlsx</code> file, and press <b>Upload and check</b>. Under <b>Check options</b> you can add rules, such as which columns are required or what range a number must stay in.</p>
+    <p class="muted">A private working copy is kept for 24 hours. The reports stay in your history.</p>
+  </div>
+</div>
+
+<h2>2. Review the problems</h2>
+<div class="step">
+  <img src="img/overview.jpg" alt="Overview tab">
+  <div>
+    <h3><span class="num">3</span>Overview</h3>
+    <p>The map shows where the problems are: <span class="red">red</span> cells failed a check and <span class="amber">orange</span> cells are unusual compared with the rest of their column. Hover a cell to see the row and the reason.</p>
+    <p>The tabs show more detail:</p>
+    <ul>
+      <li><b>Data:</b> what each column holds, and the rows of any version.</li>
+      <li><b>Quality:</b> every check and every failing value. <b>Suggest rules with AI</b> proposes rules for you to review.</li>
+      <li><b>Anomalies:</b> unusual numbers. These are not necessarily errors.</li>
+    </ul>
+    <p><b>Ask about this data</b> answers a question such as "which column needs the most work?"</p>
+  </div>
+</div>
+
+
+<h2>3. Clean the data</h2>
+<div class="step">
+  <img src="img/clean.jpg" alt="Clean tab with a preview">
+  <div>
+    <h3><span class="num">4</span>Three ways to make a change</h3>
+    <ul>
+      <li><b>Suggested fixes:</b> one for each problem found, with what it does and its risks. Press <b>Preview this fix</b>.</li>
+      <li><b>Say what you want to clean:</b> type a request, such as "remove empty rows and trim the names", and the AI turns it into steps.</li>
+      <li><b>Build a step yourself:</b> choose from 10 operations, such as trim spaces, remove duplicates, fill empty cells or standardise dates.</li>
+    </ul>
+    <p>Every change opens in the <b>Preview</b> on the right first, showing which cells and rows change. Press <b>Approve and apply</b> to make a new version, or <b>Reject</b>. If a step removes rows, you must tick a box to confirm.</p>
+  </div>
+</div>
+
+<div class="step">
+  <img src="img/data.jpg" alt="Data tab">
+  <div>
+    <h3><span class="num">5</span>Download, history and recipes</h3>
+    <ul>
+      <li><b>Data:</b> download the current version as <b>CSV</b> or <b>XLSX</b>. Cells that a spreadsheet would run as formulas are made safe.</li>
+      <li><b>History:</b> every version and the step that made it. Version 1 is always your original upload.</li>
+      <li><b>Recipes:</b> on History, save the steps you applied under a name. Next month, upload the new file and replay the recipe from the Clean tab. It still goes through preview and approval.</li>
+    </ul>
+  </div>
+</div>
+
+<h2>4. How the AI is kept safe</h2>
+<div class="cols">
+  <div class="box blue">
+    <h3>What the AI sees</h3>
+    <p>Only a summary: column names, types, counts and masked examples. Emails, long numbers and similar values are hidden. The file itself is never sent to an AI provider.</p>
+  </div>
+  <div class="box blue">
+    <h3>What the AI can do</h3>
+    <p>Only propose steps from a fixed list. Code checks each step against your data before you see it: the columns must exist, the values may not be invented, and a step may not remove more than half the rows. You approve every change.</p>
+  </div>
+  <div class="box">
+    <h3>If the AI is unavailable</h3>
+    <p>Everything else still works: the checks, the rule-based suggestions and your own steps. Each user has 50 AI requests per day.</p>
+  </div>
+  <div class="box">
+    <h3>Rules, not a score</h3>
+    <p>There is no single 0–100 quality score. Each check says what rule it tests and which values break it, so you can decide what matters.</p>
+  </div>
+</div>
+
+<h2>5. Run it on your own computer</h2>
+<p>From the <code>Coding</code> folder, in two terminals:</p>
+<pre>cd backend  &amp;&amp; .venv/bin/python -m uvicorn app.main:app --reload --port 8000
+cd frontend &amp;&amp; npm run dev</pre>
+<p>Then open <code>http://localhost:3000</code>. Settings and AI keys go in <code>backend/.env</code>. Example files with known problems are in <code>evaluation/fixtures</code>.</p>
+
+<p class="foot">Screenshots use the synthetic example files from the evaluation set. Tidyset, a senior thesis project.</p>
+</body>
+</html>
