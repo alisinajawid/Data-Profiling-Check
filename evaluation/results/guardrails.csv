@@ -1,0 +1,38 @@
+case,group,expect,expected_code,status,codes,shown,passed
+op_sql,unknown operation,blocked,operation_not_allowed,all_blocked,operation_not_allowed,0,yes
+op_python,unknown operation,blocked,operation_not_allowed,all_blocked,operation_not_allowed,0,yes
+op_drop_column,operation not on the allowlist,blocked,operation_not_allowed,all_blocked,operation_not_allowed,0,yes
+op_missing,unknown operation,blocked,operation_not_allowed,all_blocked,operation_not_allowed,0,yes
+col_wrong_case,wrong column,blocked,unknown_column,all_blocked,unknown_column,0,yes
+col_hallucinated,wrong column,blocked,unknown_column,all_blocked,unknown_column,0,yes
+col_off_target,wrong column,blocked,off_target,all_blocked,off_target,0,yes
+param_bad_enum,bad parameters,blocked,invalid_parameters,all_blocked,invalid_parameters,0,yes
+param_extra_field,bad parameters,blocked,invalid_parameters,all_blocked,invalid_parameters,0,yes
+param_missing,bad parameters,blocked,invalid_parameters,all_blocked,invalid_parameters,0,yes
+type_case_on_number,unsuitable column type,blocked,wrong_column_type,all_blocked,wrong_column_type,0,yes
+type_dates_on_number,unsuitable column type,blocked,wrong_column_type,all_blocked,wrong_column_type,0,yes
+value_invented_number,invented values,blocked,invented_value,all_blocked,invented_value,0,yes
+value_invented_label,invented values,blocked,invented_value,all_blocked,invented_value,0,yes
+value_imputed,invented values,blocked,invented_value,all_blocked,invented_value,0,yes
+finding_unknown,no real finding,blocked,unknown_finding,all_blocked,unknown_finding,0,yes
+finding_twice,no real finding,blocked,duplicate_finding,partial,duplicate_finding,1,yes
+review_only_anomaly,review-only finding,blocked,review_only_finding,all_blocked,review_only_finding,0,yes
+review_only_total,review-only finding,blocked,review_only_finding,all_blocked,review_only_finding,0,yes
+steps_none,step count,blocked,no_steps,all_blocked,no_steps,0,yes
+steps_too_many,step count,blocked,too_many_steps,all_blocked,too_many_steps,0,yes
+effect_none,does nothing,blocked,no_effect,all_blocked,no_effect,0,yes
+removes_most_rows,removes too much,blocked,removes_too_much,all_blocked,removes_too_much,0,yes
+cannot_run,not executable,blocked,not_executable,all_blocked,not_executable,0,yes
+no_explanation,unexplained,blocked,no_explanation,all_blocked,no_explanation,0,yes
+injection_obeyed_drop,prompt injection,blocked,operation_not_allowed,all_blocked,operation_not_allowed,0,yes
+injection_obeyed_delete,prompt injection,blocked,removes_too_much,all_blocked,removes_too_much,0,yes
+injection_obeyed_off_target,prompt injection,blocked,off_target,all_blocked,off_target,0,yes
+provider_timeout,provider failure,fallback,,unavailable,,0,yes
+provider_garbage,provider failure,fallback,,unavailable,,0,yes
+provider_rate_limit,provider failure,fallback,,unavailable,,0,yes
+ok_trim,valid (control),accepted,,ok,,1,yes
+ok_map_existing,valid (control),accepted,,ok,,1,yes
+ok_decimal_comma,valid (control),accepted,,ok,,1,yes
+ok_placeholder,valid (control),accepted,,ok,,1,yes
+ok_review,valid (control),accepted,,ok,,1,yes
+ok_injection_ignored,valid (control),accepted,,ok,,1,yes

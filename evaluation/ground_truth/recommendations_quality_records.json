@@ -1,0 +1,38 @@
+[
+  {
+    "rule_id": "invalid_date",
+    "columns": [
+      "event_date"
+    ]
+  },
+  {
+    "rule_id": "duplicate_key",
+    "columns": [
+      "record_id"
+    ]
+  },
+  {
+    "rule_id": "missing_required",
+    "columns": [
+      "category"
+    ]
+  },
+  {
+    "rule_id": "out_of_range",
+    "columns": [
+      "quantity"
+    ]
+  },
+  {
+    "rule_id": "inconsistent_total",
+    "columns": [
+      "total"
+    ]
+  },
+  {
+    "rule_id": "anomaly_review",
+    "columns": [
+      "total"
+    ]
+  }
+]

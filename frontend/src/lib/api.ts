@@ -4,10 +4,28 @@
  * Request and response types live in ./types.ts (mirrors backend/app/schemas).
  */
 
-import type { AnalysisConfig, AnalysisReport, ErrorResponse } from "./types";
+import { supabase } from "./supabase";
+import type {
+  AIStatus,
+  AnalysisConfig,
+  AnalysisReport,
+  ApplyResult,
+  Dataset,
+  DatasetHistoryResponse,
+  DatasetList,
+  ErrorResponse,
+  Me,
+  PingResult,
+  Recommendation,
+  RecommendationList,
+  RecommendationRef,
+  RowsPage,
+  Step,
+  TransformPreview,
+} from "./types";
 
-export const API_BASE_URL =
-  process.env.NEXT_PUBLIC_API_BASE_URL ?? "http://localhost:8000/api";
+/** "/api" = through this site, which forwards to the backend (see next.config.ts). */
+export const API_BASE_URL = process.env.NEXT_PUBLIC_API_BASE_URL ?? "/api";
 
 /** Mirrors backend/app/schemas/health.py */
 export interface HealthResponse {
@@ -51,17 +69,25 @@ function isErrorResponse(value: unknown): value is ErrorResponse {
   );
 }
 
+/** The signed-in user's access token, sent to the backend on every call. */
+async function authHeader(): Promise<Record<string, string>> {
+  if (!supabase) return {}; // dev mode: the backend uses its local dev user
+  const { data } = await supabase.auth.getSession();
+  const token = data.session?.access_token;
+  return token ? { Authorization: `Bearer ${token}` } : {};
+}
+
 async function request<T>(path: string, init?: RequestInit): Promise<ApiResult<T>> {
   let response: Response;
   try {
     response = await fetch(`${API_BASE_URL}${path}`, {
       ...init,
-      headers: { Accept: "application/json", ...init?.headers },
+      headers: { Accept: "application/json", ...(await authHeader()), ...init?.headers },
     });
   } catch (error) {
     if (init?.signal?.aborted) throw error; // the caller cancelled; not a real failure
     throw new ApiError(
-      `Cannot reach the backend at ${API_BASE_URL}. Is it running?`,
+      "Cannot reach the server. Check your internet connection and try again.",
       "network_error",
     );
   }
@@ -74,7 +100,17 @@ async function request<T>(path: string, init?: RequestInit): Promise<ApiResult<T
       const { code, message, details } = body.error;
       throw new ApiError(message, code, response.status, body.error.request_id ?? requestId, details);
     }
-    // Not our error format, e.g. a proxy in front of the backend failed.
+    // Not our error format: the forwarding in next.config.ts could not reach the backend.
+    if ([500, 502, 503, 504].includes(response.status)) {
+      throw new ApiError(
+        process.env.NODE_ENV === "development"
+          ? "Cannot reach the backend. Is it running (python -m uvicorn app.main:app --reload)?"
+          : "The server is not answering right now. Try again in a minute.",
+        "network_error",
+        response.status,
+        requestId,
+      );
+    }
     throw new ApiError(
       `Backend responded with ${response.status} ${response.statusText}`,
       "http_error",
@@ -105,4 +141,141 @@ export function createAnalysis(
   if (config) form.append("config", JSON.stringify(config));
   // No Content-Type header: the browser sets multipart/form-data with its boundary.
   return request<AnalysisReport>("/analyses", { method: "POST", body: form, signal });
+}
+
+// ---------- accounts and datasets (A1) ----------
+
+export function getMe(): Promise<ApiResult<Me>> {
+  return request<Me>("/me", { cache: "no-store" });
+}
+
+/** Upload a file into the user's workspace: starts a dataset session at version 1. */
+export function uploadDataset(
+  file: File,
+  options: { sheetName?: string; workspaceId?: string } = {},
+): Promise<ApiResult<Dataset>> {
+  const form = new FormData();
+  form.append("file", file);
+  if (options.sheetName) form.append("sheet_name", options.sheetName);
+  if (options.workspaceId) form.append("workspace_id", options.workspaceId);
+  return request<Dataset>("/datasets", { method: "POST", body: form });
+}
+
+/** Analyse the dataset's current version; the report is saved on the server. */
+export function analyzeDataset(
+  datasetId: string,
+  config?: AnalysisConfig,
+): Promise<ApiResult<AnalysisReport>> {
+  return request<AnalysisReport>(`/datasets/${datasetId}/analyze`, {
+    method: "POST",
+    headers: { "Content-Type": "application/json" },
+    body: config ? JSON.stringify(config) : undefined,
+  });
+}
+
+export function getDataset(datasetId: string): Promise<ApiResult<Dataset>> {
+  return request<Dataset>(`/datasets/${datasetId}`, { cache: "no-store" });
+}
+
+export function listDatasets(): Promise<ApiResult<DatasetList>> {
+  return request<DatasetList>("/datasets", { cache: "no-store" });
+}
+
+/** Reopen a saved report; works after the dataset's files have expired. */
+export function getAnalysis(analysisId: string): Promise<ApiResult<AnalysisReport>> {
+  return request<AnalysisReport>(`/analyses/${analysisId}`, { cache: "no-store" });
+}
+
+/** Delete the dataset's working copies now; saved reports stay. */
+export function deleteDataset(datasetId: string): Promise<ApiResult<Dataset>> {
+  return request<Dataset>(`/datasets/${datasetId}`, { method: "DELETE" });
+}
+
+// ---------- cleaning steps (A2) ----------
+
+function postJson<T>(path: string, body: unknown): Promise<ApiResult<T>> {
+  return request<T>(path, {
+    method: "POST",
+    headers: { "Content-Type": "application/json" },
+    body: JSON.stringify(body),
+  });
+}
+
+/** Preview steps on the given (current) version. Nothing is saved. */
+export function previewSteps(
+  datasetId: string,
+  version: number,
+  steps: Step[],
+): Promise<ApiResult<TransformPreview>> {
+  return postJson<TransformPreview>(`/datasets/${datasetId}/preview`, { version, steps });
+}
+
+/** Apply exactly the previewed steps; each step creates a new version. */
+export function applySteps(
+  datasetId: string,
+  preview: TransformPreview,
+  steps: Step[],
+  confirmDataRemoval: boolean,
+  recommendation?: RecommendationRef,
+): Promise<ApiResult<ApplyResult>> {
+  return postJson<ApplyResult>(`/datasets/${datasetId}/apply`, {
+    version: preview.version,
+    steps,
+    preview_id: preview.preview_id,
+    confirm_data_removal: confirmDataRemoval,
+    recommendation_id: recommendation?.id,
+    alternative_index: recommendation?.alternative,
+  });
+}
+
+// ---------- recommendations (A3) ----------
+
+/** Suggested fixes for the newest report of the current version (409 analysis_required if none). */
+export function generateRecommendations(datasetId: string): Promise<ApiResult<RecommendationList>> {
+  return postJson<RecommendationList>(`/datasets/${datasetId}/recommendations`, {});
+}
+
+/** Dismiss a suggestion; changes no data. */
+/**
+ * AI suggestions (A5) for the newest report of the current version. Sends a masked summary,
+ * never the file. Blocked suggestions come back in ai_run.blocked; when no provider answers,
+ * ai_run.status is "unavailable" and the list holds the rule-based suggestions only.
+ */
+export function generateAIRecommendations(datasetId: string): Promise<ApiResult<RecommendationList>> {
+  return postJson<RecommendationList>(`/datasets/${datasetId}/recommendations/ai`, {});
+}
+
+export function rejectRecommendation(
+  datasetId: string,
+  recommendationId: string,
+): Promise<ApiResult<Recommendation>> {
+  return postJson<Recommendation>(`/datasets/${datasetId}/recommendations/${recommendationId}/reject`, {});
+}
+
+/** Versions and applied steps; still available after the files expire. */
+export function getDatasetHistory(datasetId: string): Promise<ApiResult<DatasetHistoryResponse>> {
+  return request<DatasetHistoryResponse>(`/datasets/${datasetId}/history`, { cache: "no-store" });
+}
+
+/** A page of rows of a version (default: the current one). */
+export function getRows(
+  datasetId: string,
+  options: { version?: number; offset?: number; limit?: number } = {},
+): Promise<ApiResult<RowsPage>> {
+  const params = new URLSearchParams();
+  if (options.version) params.set("version", String(options.version));
+  params.set("offset", String(options.offset ?? 0));
+  params.set("limit", String(options.limit ?? 20));
+  return request<RowsPage>(`/datasets/${datasetId}/rows?${params}`, { cache: "no-store" });
+}
+
+// ---------- AI providers (A4) ----------
+
+export function getAIStatus(): Promise<ApiResult<AIStatus>> {
+  return request<AIStatus>("/ai/status", { cache: "no-store" });
+}
+
+/** Sends a tiny test prompt through the provider chain (uses a few tokens of a free quota). */
+export function pingAI(): Promise<ApiResult<PingResult>> {
+  return postJson<PingResult>("/ai/ping", {});
 }

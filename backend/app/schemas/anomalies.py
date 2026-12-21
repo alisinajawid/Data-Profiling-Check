@@ -33,6 +33,9 @@ class AnomalyResult(BaseModel):
     method: AnomalyMethod
     columns_checked: list[str]
     parameters: dict[str, Any] = Field(default_factory=dict)
+    flag_count: int = Field(
+        default=0, ge=0, description="All flags found; `flags` may be capped (flags_truncated)."
+    )
     flags: list[AnomalyFlag] = Field(default_factory=list)
     flags_truncated: bool = False
     note: str = ANOMALY_NOTE

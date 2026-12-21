@@ -59,9 +59,7 @@
       }
     ],
     "anomaly": {
-      "columns": [
-        "unit_price"
-      ],
+      "columns": null,
       "iqr_multiplier": 1.5,
       "use_isolation_forest": false,
       "isolation_forest_contamination": 0.05,
@@ -383,20 +381,56 @@
     {
       "method": "iqr",
       "columns_checked": [
-        "unit_price"
+        "quantity",
+        "unit_price",
+        "total"
       ],
       "parameters": {
-        "iqr_multiplier": 1.5
+        "iqr_multiplier": 1.5,
+        "fences": {
+          "quantity": {
+            "q1": 4.0,
+            "q3": 7.5,
+            "iqr": 3.5,
+            "lower": -1.25,
+            "upper": 12.75
+          },
+          "unit_price": {
+            "q1": 25.0,
+            "q3": 35.0,
+            "iqr": 10.0,
+            "lower": 10.0,
+            "upper": 50.0
+          },
+          "total": {
+            "q1": 100.0,
+            "q3": 240.0,
+            "iqr": 140.0,
+            "lower": -110.0,
+            "upper": 450.0
+          }
+        }
       },
+      "flag_count": 2,
       "flags": [
         {
-          "row_number": 40,
-          "record_id": "R040",
-          "column": "unit_price",
-          "value": 950.0,
-          "reason": "950.0 is above the upper fence 45.0 (Q3 + 1.5 × IQR)",
-          "lower_bound": 5.0,
-          "upper_bound": 45.0,
+          "row_number": 21,
+          "record_id": "R020",
+          "column": "quantity",
+          "value": 5000.0,
+          "reason": "5000 is above the upper fence 12.75 (Q3 7.5 + 1.5 × IQR 3.5)",
+          "lower_bound": -1.25,
+          "upper_bound": 12.75,
+          "score": null
+        },
+        {
+          "row_number": 21,
+          "record_id": "R020",
+          "column": "total",
+          "value": 150000.0,
+          "reason": "150000 is above the upper fence 450 (Q3 240 + 1.5 × IQR 140)",
+          "lower_bound": -110.0,
+          "upper_bound": 450.0,
           "score": null
         }
       ],
@@ -409,7 +443,7 @@
     "checks_failed": 5,
     "checks_skipped": 0,
     "quality_issue_count": 5,
-    "anomaly_flag_count": 1
+    "anomaly_flag_count": 2
   },
   "processing_time_ms": 42.7
 }

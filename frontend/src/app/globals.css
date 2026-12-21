@@ -1,26 +1,62 @@
 @import "tailwindcss";
 
-:root {
-  --background: #ffffff;
-  --foreground: #171717;
+/* Light only for now: dark: classes apply only under a .dark parent, never from the OS setting. */
+@custom-variant dark (&:where(.dark, .dark *));
+
+/*
+ * Design tokens. One accent: "selection blue", the outline a spreadsheet draws around
+ * the selected cell. Status colours are reserved for check results and never decorate.
+ */
+@theme {
+  --font-sans: "IBM Plex Sans", ui-sans-serif, system-ui, sans-serif;
+  --font-mono: "IBM Plex Mono", ui-monospace, "SF Mono", Menlo, monospace;
+
+  --color-ink: #14171f;
+  --color-ink-2: #3a404d;
+  --color-muted: #5e6675;
+  --color-faint: #8d94a1;
+  --color-line: #e3e6eb;
+  --color-line-strong: #cfd4dc;
+  --color-canvas: #f5f6f8;
+  --color-surface: #ffffff;
+
+  --color-accent: #1f5bd8;
+  --color-accent-hover: #1749b3;
+  --color-accent-soft: #e9f0fd;
+
+  --color-fail: #c2362b;
+  --color-fail-soft: #fcedeb;
+  --color-warn: #a85a06;
+  --color-warn-soft: #fdf3e4;
+  --color-pass: #1d7a4f;
+  --color-pass-soft: #e7f4ed;
 }
 
-@theme inline {
-  --color-background: var(--background);
-  --color-foreground: var(--foreground);
-  --font-sans: var(--font-geist-sans);
-  --font-mono: var(--font-geist-mono);
-}
-
-@media (prefers-color-scheme: dark) {
-  :root {
-    --background: #0a0a0a;
-    --foreground: #ededed;
-  }
+html {
+  background: var(--color-canvas);
+  color: var(--color-ink);
 }
 
 body {
-  background: var(--background);
-  color: var(--foreground);
-  font-family: Arial, Helvetica, sans-serif;
+  font-family: var(--font-sans);
+  font-feature-settings: "tnum" 0;
+}
+
+/* Numbers that line up in tables and charts. */
+.tabular {
+  font-variant-numeric: tabular-nums;
+}
+
+:focus-visible {
+  outline: 2px solid var(--color-accent);
+  outline-offset: 2px;
+}
+
+@media (prefers-reduced-motion: reduce) {
+  *,
+  *::before,
+  *::after {
+    animation: none !important;
+    transition: none !important;
+  }
 }

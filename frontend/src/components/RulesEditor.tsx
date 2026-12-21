@@ -44,47 +44,40 @@ export default function RulesEditor({
   disabled?: boolean;
 }) {
   return (
-    <details className="group rounded-md border border-zinc-200 text-sm dark:border-zinc-800">
-      <summary className="cursor-pointer select-none px-3 py-2 text-zinc-700 dark:text-zinc-300">
-        Quality rules <span className="text-zinc-400">(optional)</span>
-        {value.trim() && <span className="ml-2 text-xs text-emerald-600">rules set</span>}
-      </summary>
-      <div className="flex flex-col gap-2 border-t border-zinc-200 p-3 dark:border-zinc-800">
-        <p className="text-xs text-zinc-500">
-          Without rules, only duplicate rows and values that do not fit their column&apos;s
-          type are checked. Add rules as JSON: required columns, unique keys, ranges, date
-          formats and totals. See docs/api-contract.md for every option.
-        </p>
-        <textarea
-          value={value}
-          onChange={(event) => onChange(event.target.value)}
-          disabled={disabled}
-          spellCheck={false}
-          rows={value ? 14 : 4}
-          placeholder='{ "required_columns": ["category"], "key_columns": ["record_id"] }'
-          className="w-full rounded-md border border-zinc-300 bg-white p-2 font-mono text-xs text-zinc-800 dark:border-zinc-700 dark:bg-zinc-900 dark:text-zinc-200"
-        />
-        <div className="flex gap-3 text-xs">
+    <div className="flex flex-col gap-2 text-sm">
+      <div className="flex flex-wrap items-baseline justify-between gap-2">
+        <span className="font-medium text-ink">
+          Rules <span className="font-normal text-muted">(optional)</span>
+        </span>
+        <span className="flex gap-3 text-xs">
           <button
             type="button"
             disabled={disabled}
             onClick={() => onChange(JSON.stringify(EXAMPLE_RULES, null, 2))}
-            className="text-zinc-600 underline underline-offset-2 hover:text-zinc-900 dark:text-zinc-400 dark:hover:text-zinc-100"
+            className="text-accent hover:underline"
           >
-            Load the rules for quality_records
+            Use the example rules
           </button>
           {value && (
-            <button
-              type="button"
-              disabled={disabled}
-              onClick={() => onChange("")}
-              className="text-zinc-600 underline underline-offset-2 hover:text-zinc-900 dark:text-zinc-400 dark:hover:text-zinc-100"
-            >
+            <button type="button" disabled={disabled} onClick={() => onChange("")} className="text-muted hover:text-ink">
               Clear
             </button>
           )}
-        </div>
+        </span>
       </div>
-    </details>
+      <p className="text-xs text-muted">
+        Without rules, only repeated rows and values that do not fit their column&apos;s type are checked. Rules add
+        required columns, unique keys, ranges, date formats and totals (JSON; every option is in docs/api-contract.md).
+      </p>
+      <textarea
+        value={value}
+        onChange={(event) => onChange(event.target.value)}
+        disabled={disabled}
+        spellCheck={false}
+        rows={value ? 14 : 4}
+        placeholder='{ "required_columns": ["category"], "key_columns": ["record_id"] }'
+        className="w-full rounded-md border border-line-strong bg-surface p-2.5 font-mono text-xs text-ink focus:border-accent focus:outline-none"
+      />
+    </div>
   );
 }

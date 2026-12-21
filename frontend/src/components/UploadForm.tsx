@@ -1,188 +1,143 @@
 "use client";
 
+import { useRouter } from "next/navigation";
 import { useRef, useState } from "react";
 
-import {
-  ALLOWED_EXTENSIONS,
-  ApiError,
-  MAX_UPLOAD_MB,
-  createAnalysis,
-} from "@/lib/api";
-import type { AnalysisReport } from "@/lib/types";
+import { ALLOWED_EXTENSIONS, ApiError, MAX_UPLOAD_MB, analyzeDataset, uploadDataset } from "@/lib/api";
+import { notifyDatasetsChanged } from "@/lib/events";
+import { formatBytes } from "@/lib/format";
+import { ui } from "@/lib/ui";
 
-import ProfileTable from "./ProfileTable";
-import QualityChecks from "./QualityChecks";
 import RulesEditor, { parseRules } from "./RulesEditor";
 
 type State =
   | { kind: "idle" }
-  | { kind: "uploading"; fileName: string }
-  | { kind: "done"; report: AnalysisReport; requestId: string | null }
+  | { kind: "working"; step: "upload" | "analyse" }
   | { kind: "error"; message: string; code?: string; requestId?: string | null };
-
-function formatBytes(bytes: number): string {
-  if (bytes < 1024) return `${bytes} B`;
-  if (bytes < 1024 * 1024) return `${(bytes / 1024).toFixed(1)} KB`;
-  return `${(bytes / 1024 / 1024).toFixed(1)} MB`;
-}
 
 /** Quick checks in the browser, so obvious mistakes fail without an upload. */
 function checkFile(file: File): string | null {
   const name = file.name.toLowerCase();
-  if (!ALLOWED_EXTENSIONS.some((ext) => name.endsWith(ext))) {
-    return `Please choose a ${ALLOWED_EXTENSIONS.join(" or ")} file.`;
-  }
+  if (!ALLOWED_EXTENSIONS.some((ext) => name.endsWith(ext))) return `Choose a ${ALLOWED_EXTENSIONS.join(" or ")} file.`;
   if (file.size === 0) return "The file is empty.";
-  if (file.size > MAX_UPLOAD_MB * 1024 * 1024) {
-    return `The file is ${formatBytes(file.size)}. The maximum is ${MAX_UPLOAD_MB} MB.`;
-  }
+  if (file.size > MAX_UPLOAD_MB * 1024 * 1024) return `The file is ${formatBytes(file.size)}. The maximum is ${MAX_UPLOAD_MB} MB.`;
   return null;
 }
 
+/** Upload a file, run the checks, then open the dataset. */
 export default function UploadForm() {
+  const router = useRouter();
   const inputRef = useRef<HTMLInputElement>(null);
   const [file, setFile] = useState<File | null>(null);
+  const [dragging, setDragging] = useState(false);
   const [state, setState] = useState<State>({ kind: "idle" });
   const [rules, setRules] = useState("");
+  const [useForest, setUseForest] = useState(false);
+  const busy = state.kind === "working";
 
-  async function handleSubmit(event: React.FormEvent<HTMLFormElement>) {
+  function choose(next: File | null) {
+    setFile(next);
+    const problem = next && checkFile(next);
+    setState(problem ? { kind: "error", message: problem } : { kind: "idle" });
+  }
+
+  async function submit(event: React.FormEvent<HTMLFormElement>) {
     event.preventDefault();
-    if (!file) return;
-
-    const problem = checkFile(file);
-    if (problem) {
-      setState({ kind: "error", message: problem, code: "checked_in_browser" });
-      return;
-    }
-
+    if (!file || checkFile(file)) return;
     const { config, error: rulesError } = parseRules(rules);
-    if (rulesError) {
-      setState({ kind: "error", message: rulesError, code: "checked_in_browser" });
-      return;
-    }
+    if (rulesError) return setState({ kind: "error", message: rulesError });
+    const finalConfig = useForest ? { ...config, anomaly: { ...config?.anomaly, use_isolation_forest: true } } : config;
 
-    setState({ kind: "uploading", fileName: file.name });
+    setState({ kind: "working", step: "upload" });
     try {
-      const { data, requestId } = await createAnalysis(file, config);
-      setState({ kind: "done", report: data, requestId });
+      const { data: dataset } = await uploadDataset(file, { sheetName: finalConfig?.sheet_name ?? undefined });
+      notifyDatasetsChanged();
+      setState({ kind: "working", step: "analyse" });
+      await analyzeDataset(dataset.id, finalConfig);
+      notifyDatasetsChanged();
+      router.push(`/app/datasets/${dataset.id}`);
     } catch (error) {
-      if (error instanceof ApiError) {
-        setState({
-          kind: "error",
-          message: error.message,
-          code: error.code,
-          requestId: error.requestId,
-        });
-      } else {
-        setState({ kind: "error", message: "Unexpected error. Please try again." });
-      }
+      setState(
+        error instanceof ApiError
+          ? { kind: "error", message: error.message, code: error.code, requestId: error.requestId }
+          : { kind: "error", message: "Something went wrong. Try again." },
+      );
     }
   }
-
-  function reset() {
-    setFile(null);
-    setState({ kind: "idle" });
-    if (inputRef.current) inputRef.current.value = "";
-  }
-
-  const busy = state.kind === "uploading";
 
   return (
-    <section className="flex flex-col gap-4 rounded-lg border border-zinc-200 p-5 dark:border-zinc-800">
-      <h2 className="font-medium text-zinc-900 dark:text-zinc-50">Upload a file</h2>
-
-      <form onSubmit={handleSubmit} className="flex flex-col gap-3 sm:flex-row sm:items-center">
+    <form onSubmit={submit} className="flex max-w-2xl flex-col gap-5">
+      <label
+        onDragOver={(e) => {
+          e.preventDefault();
+          setDragging(true);
+        }}
+        onDragLeave={() => setDragging(false)}
+        onDrop={(e) => {
+          e.preventDefault();
+          setDragging(false);
+          if (!busy) choose(e.dataTransfer.files[0] ?? null);
+        }}
+        className={`flex cursor-pointer flex-col items-center justify-center gap-2 rounded-lg border-2 border-dashed px-6 py-12 text-center transition-colors ${
+          dragging ? "border-accent bg-accent-soft" : "border-line-strong bg-canvas hover:border-accent/60"
+        } ${busy ? "pointer-events-none opacity-60" : ""}`}
+      >
         <input
           ref={inputRef}
           type="file"
           accept={ALLOWED_EXTENSIONS.join(",")}
           disabled={busy}
-          onChange={(event) => {
-            setFile(event.target.files?.[0] ?? null);
-            setState({ kind: "idle" });
-          }}
-          className="flex-1 text-sm text-zinc-700 file:mr-3 file:rounded-md file:border-0 file:bg-zinc-100 file:px-3 file:py-1.5 file:text-sm file:font-medium hover:file:bg-zinc-200 dark:text-zinc-300 dark:file:bg-zinc-800 dark:file:text-zinc-200"
+          onChange={(e) => choose(e.target.files?.[0] ?? null)}
+          className="sr-only"
         />
-        <button
-          type="submit"
-          disabled={!file || busy}
-          className="rounded-md bg-zinc-900 px-4 py-1.5 text-sm font-medium text-white hover:bg-zinc-700 disabled:opacity-40 dark:bg-zinc-100 dark:text-zinc-900 dark:hover:bg-zinc-300"
-        >
-          {busy ? "Analysing…" : "Analyse"}
-        </button>
-      </form>
-
-      <RulesEditor value={rules} onChange={setRules} disabled={busy} />
-
-      <p className="text-xs text-zinc-500">
-        CSV or Excel (.xlsx), up to {MAX_UPLOAD_MB} MB. The file is deleted from the
-        server right after the analysis; only the results are kept.
-      </p>
-
-      <div aria-live="polite" className="text-sm">
-        {state.kind === "uploading" && (
-          <p className="text-zinc-600 dark:text-zinc-400">Uploading {state.fileName} …</p>
+        {file ? (
+          <>
+            <span className="font-mono text-[15px] font-medium text-ink">{file.name}</span>
+            <span className="text-sm text-muted">{formatBytes(file.size)} · click to choose another file</span>
+          </>
+        ) : (
+          <>
+            <span className="text-[15px] font-medium text-ink">Drop a file here, or click to choose one</span>
+            <span className="text-sm text-muted">
+              .csv or .xlsx, up to {MAX_UPLOAD_MB} MB
+            </span>
+          </>
         )}
+      </label>
 
+      <details className="rounded-lg border border-line bg-surface">
+        <summary className="cursor-pointer px-4 py-3 text-sm font-medium text-ink">Check options</summary>
+        <div className="flex flex-col gap-4 border-t border-line p-4">
+          <RulesEditor value={rules} onChange={setRules} disabled={busy} />
+          <label className="flex items-start gap-2.5 text-sm text-ink">
+            <input type="checkbox" className="mt-1" checked={useForest} disabled={busy} onChange={(e) => setUseForest(e.target.checked)} />
+            <span>
+              Also look for unusual combinations of values (Isolation Forest)
+              <span className="block text-xs text-muted">Unusual single values are always checked.</span>
+            </span>
+          </label>
+        </div>
+      </details>
+
+      <div aria-live="polite" className="flex flex-col gap-3">
         {state.kind === "error" && (
-          <div className="rounded-md border border-red-200 bg-red-50 p-3 dark:border-red-900 dark:bg-red-950">
-            <p className="font-medium text-red-700 dark:text-red-300">{state.message}</p>
+          <div className="rounded-md border border-fail/25 bg-fail-soft px-3.5 py-2.5 text-sm text-fail">
+            <p className="font-medium">{state.message}</p>
             {(state.code || state.requestId) && (
-              <p className="mt-1 font-mono text-xs text-red-600/80 dark:text-red-400/80">
+              <p className="mt-1 font-mono text-xs opacity-80">
                 {state.code}
                 {state.requestId && ` · request ${state.requestId}`}
               </p>
             )}
           </div>
         )}
-
-        {state.kind === "done" && (
-          <div className="flex flex-col gap-3 rounded-md border border-emerald-200 bg-emerald-50 p-3 dark:border-emerald-900 dark:bg-emerald-950">
-            <p className="font-medium text-emerald-800 dark:text-emerald-300">
-              {state.report.dataset.file_name} was read successfully.
-            </p>
-            <dl className="grid grid-cols-[max-content_1fr] gap-x-4 gap-y-1 text-zinc-700 dark:text-zinc-300">
-              <dt>Format</dt>
-              <dd>
-                {state.report.dataset.file_format.toUpperCase()}
-                {state.report.dataset.sheet_name && ` (sheet “${state.report.dataset.sheet_name}”)`}
-              </dd>
-              <dt>Size</dt>
-              <dd>{formatBytes(state.report.dataset.size_bytes)}</dd>
-              <dt>Rows</dt>
-              <dd>{state.report.dataset.row_count.toLocaleString()}</dd>
-              <dt>Columns</dt>
-              <dd>{state.report.dataset.column_count}</dd>
-              <dt>Processing</dt>
-              <dd>{state.report.processing_time_ms} ms</dd>
-              {state.requestId && (
-                <>
-                  <dt>Request ID</dt>
-                  <dd className="font-mono text-xs leading-5">{state.requestId}</dd>
-                </>
-              )}
-            </dl>
-            <ProfileTable profile={state.report.profile} />
-            <QualityChecks
-              checks={state.report.quality_checks}
-              summary={state.report.summary}
-            />
-            <p className="text-xs text-zinc-500">
-              Anomaly detection is added in the next phase.
-            </p>
-          </div>
-        )}
+        <div className="flex items-center gap-3">
+          <button type="submit" className={ui.primary} disabled={!file || busy || (file !== null && checkFile(file) !== null)}>
+            {busy ? (state.step === "upload" ? "Uploading…" : "Checking the data…") : "Upload and check"}
+          </button>
+          {busy && <span className="text-sm text-muted">This takes a few seconds for most files.</span>}
+        </div>
       </div>
-
-      {(state.kind === "done" || state.kind === "error") && (
-        <button
-          type="button"
-          onClick={reset}
-          className="self-start text-sm text-zinc-600 underline underline-offset-2 hover:text-zinc-900 dark:text-zinc-400 dark:hover:text-zinc-100"
-        >
-          Upload another file
-        </button>
-      )}
-    </section>
+    </form>
   );
 }

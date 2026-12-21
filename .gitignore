@@ -25,3 +25,7 @@ node_modules/
 # Temporary uploads — raw files must never be committed
 backend/tmp/
 uploads/
+
+# Local development database (A1)
+backend/dev.db
+backend/dev.db-journal

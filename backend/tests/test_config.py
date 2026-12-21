@@ -6,6 +6,13 @@ from pydantic import ValidationError
 from app.core.config import Settings
 
 
+@pytest.fixture(autouse=True)
+def clean_environment(monkeypatch) -> None:
+    """conftest.py sets test values; these tests check the real defaults."""
+    for name in ("ENVIRONMENT", "DATABASE_URL", "AUTH_MODE"):
+        monkeypatch.delenv(name, raising=False)
+
+
 def test_defaults() -> None:
     settings = Settings(_env_file=None)
     assert settings.environment == "development"
@@ -26,9 +33,9 @@ def test_json_list_origins_still_work(monkeypatch) -> None:
 
 
 def test_database_url_is_hidden_when_printed(monkeypatch) -> None:
-    monkeypatch.setenv("DATABASE_URL", "postgresql://user:secret@host/db")
+    monkeypatch.setenv("DATABASE_URL", "postgresql://user:hunter2@host/db")
     settings = Settings(_env_file=None)
-    assert "secret" not in repr(settings)
+    assert "hunter2" not in repr(settings)
     assert settings.database_url.get_secret_value().endswith("@host/db")
 
 

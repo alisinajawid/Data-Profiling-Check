@@ -9,11 +9,13 @@ Names are case-insensitive: MAX_UPLOAD_MB=10 in .env sets `max_upload_mb`.
 """
 
 import json
+import tempfile
 from functools import lru_cache
 from pathlib import Path
 from typing import Annotated, Literal
+from uuid import UUID
 
-from pydantic import Field, SecretStr, field_validator
+from pydantic import Field, SecretStr, field_validator, model_validator
 from pydantic_settings import BaseSettings, NoDecode, SettingsConfigDict
 
 BACKEND_DIR = Path(__file__).resolve().parents[2]
@@ -53,10 +55,49 @@ class Settings(BaseSettings):
     # Where uploads are stored while they are analysed. None = the system temp folder.
     upload_tmp_dir: Path | None = None
 
-    # --- database (used from Phase 7). SecretStr keeps the password out of logs. ---
+    # --- database (A1). SecretStr keeps the password out of logs. ---
+    # Supabase: Project Settings -> Database -> "Session pooler" connection string.
+    # Empty outside production = a local SQLite file (backend/dev.db), so the app runs
+    # with no setup; the tables are then created automatically.
     database_url: SecretStr | None = None
 
-    @field_validator("cors_origins", "allowed_extensions", mode="before")
+    # --- dataset sessions (A1): working copies of uploaded data, deleted on expiry ---
+    dataset_storage_dir: Path | None = None  # None = <system temp>/dq-datasets
+    dataset_ttl_hours: float = Field(default=24, gt=0)
+    cleanup_interval_minutes: float = Field(default=15, gt=0)
+
+    # --- sign-in (A1) ---
+    # "dev": no sign-in, every request belongs to one local dev user (never in production).
+    # "supabase": every request needs a Supabase access token (Authorization: Bearer ...).
+    auth_mode: Literal["dev", "supabase"] = "dev"
+    # Supabase -> Project Settings -> API. With supabase_url the token is checked against
+    # the project's public signing keys (JWKS); supabase_jwt_secret is for projects that
+    # still use the legacy shared secret.
+    supabase_url: str | None = None
+    supabase_jwt_secret: SecretStr | None = None
+    dev_user_id: UUID = UUID("00000000-0000-0000-0000-00000000de00")
+
+    # --- AI providers (A4) ---
+    # Order = preference: the first provider that answers wins, the others are fallbacks.
+    # Empty = AI off; the product still works with the rule-based suggestions.
+    # Known names: groq, gemini, openrouter, ollama (and "fake" for offline development).
+    llm_chain: Annotated[list[str], NoDecode] = []
+    # Free tiers change limits and models often: check the model names in each provider's
+    # dashboard and override them here instead of changing code.
+    groq_api_key: SecretStr | None = None
+    groq_model: str = "llama-3.3-70b-versatile"
+    gemini_api_key: SecretStr | None = None
+    gemini_model: str = "gemini-2.0-flash"
+    openrouter_api_key: SecretStr | None = None
+    openrouter_model: str = "meta-llama/llama-3.3-70b-instruct:free"
+    ollama_base_url: str = "http://localhost:11434/v1"  # a model running on your own computer
+    ollama_model: str = "llama3.1"
+    llm_timeout_s: float = Field(default=30, gt=0)
+    llm_max_attempts: int = Field(default=2, ge=1, le=5)  # per provider, before moving on
+    llm_cooldown_s: float = Field(default=60, ge=0)  # a failed provider rests this long
+    llm_max_tokens: int = Field(default=1024, ge=64)
+
+    @field_validator("cors_origins", "allowed_extensions", "llm_chain", mode="before")
     @classmethod
     def _parse_list(cls, value: object) -> object:
         if isinstance(value, str):
@@ -65,6 +106,16 @@ class Settings(BaseSettings):
                 return json.loads(text)
             return [item.strip() for item in text.split(",") if item.strip()]
         return value
+
+    @field_validator("llm_chain")
+    @classmethod
+    def _known_providers(cls, names: list[str]) -> list[str]:
+        known = {"groq", "gemini", "openrouter", "ollama", "fake"}
+        names = [name.strip().lower() for name in names]
+        unknown = [name for name in names if name not in known]
+        if unknown:
+            raise ValueError(f"LLM_CHAIN has unknown provider(s) {unknown}; use {sorted(known)}")
+        return names
 
     @field_validator("cors_origins")
     @classmethod
@@ -76,6 +127,34 @@ class Settings(BaseSettings):
     @classmethod
     def _normalise_extensions(cls, extensions: list[str]) -> list[str]:
         return [ext.lower() if ext.startswith(".") else f".{ext.lower()}" for ext in extensions]
+
+    @model_validator(mode="after")
+    def _check_production_safety(self) -> "Settings":
+        if self.auth_mode == "supabase" and not (self.supabase_url or self.supabase_jwt_secret):
+            raise ValueError("AUTH_MODE=supabase needs SUPABASE_URL or SUPABASE_JWT_SECRET")
+        if self.environment == "production":
+            if self.auth_mode != "supabase":
+                raise ValueError("production requires AUTH_MODE=supabase")
+            if self.database_url is None:
+                raise ValueError("production requires DATABASE_URL")
+            if "fake" in self.llm_chain:
+                raise ValueError("the fake AI provider is for development and tests only")
+        return self
+
+    @property
+    def sqlalchemy_url(self) -> str:
+        """The database URL in the form SQLAlchemy expects (psycopg 3 driver for Postgres)."""
+        if self.database_url is None:
+            return f"sqlite:///{BACKEND_DIR / 'dev.db'}"
+        url = self.database_url.get_secret_value()
+        for prefix in ("postgres://", "postgresql://"):
+            if url.startswith(prefix):
+                return "postgresql+psycopg://" + url[len(prefix):]
+        return url
+
+    @property
+    def dataset_storage_path(self) -> Path:
+        return self.dataset_storage_dir or Path(tempfile.gettempdir()) / "dq-datasets"
 
     @property
     def max_upload_bytes(self) -> int:
