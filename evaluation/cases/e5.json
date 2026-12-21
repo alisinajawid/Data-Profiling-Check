@@ -1,0 +1,455 @@
+[
+ {
+  "id": "remove_duplicates",
+  "columns": [
+   "id",
+   "v"
+  ],
+  "rows": [
+   [
+    "1",
+    "a"
+   ],
+   [
+    "2",
+    "b"
+   ],
+   [
+    "1",
+    "a"
+   ]
+  ],
+  "steps": [
+   {
+    "operation": "remove_duplicates",
+    "keep": "first"
+   }
+  ],
+  "expected_columns": [
+   "id",
+   "v"
+  ],
+  "expected_rows": [
+   [
+    "1",
+    "a"
+   ],
+   [
+    "2",
+    "b"
+   ]
+  ]
+ },
+ {
+  "id": "remove_empty_rows",
+  "columns": [
+   "id",
+   "v"
+  ],
+  "rows": [
+   [
+    "1",
+    "a"
+   ],
+   [
+    null,
+    null
+   ],
+   [
+    "2",
+    null
+   ]
+  ],
+  "steps": [
+   {
+    "operation": "remove_empty_rows"
+   }
+  ],
+  "expected_columns": [
+   "id",
+   "v"
+  ],
+  "expected_rows": [
+   [
+    "1",
+    "a"
+   ],
+   [
+    "2",
+    null
+   ]
+  ]
+ },
+ {
+  "id": "trim_whitespace",
+  "columns": [
+   "n",
+   "k"
+  ],
+  "rows": [
+   [
+    "  Ann   Lee ",
+    "  x "
+   ]
+  ],
+  "steps": [
+   {
+    "operation": "trim_whitespace",
+    "columns": [
+     "n"
+    ]
+   }
+  ],
+  "expected_columns": [
+   "n",
+   "k"
+  ],
+  "expected_rows": [
+   [
+    "Ann Lee",
+    "  x "
+   ]
+  ]
+ },
+ {
+  "id": "change_case",
+  "columns": [
+   "c"
+  ],
+  "rows": [
+   [
+    "osh"
+   ],
+   [
+    "NARYN"
+   ],
+   [
+    null
+   ]
+  ],
+  "steps": [
+   {
+    "operation": "change_case",
+    "columns": [
+     "c"
+    ],
+    "case": "title"
+   }
+  ],
+  "expected_columns": [
+   "c"
+  ],
+  "expected_rows": [
+   [
+    "Osh"
+   ],
+   [
+    "Naryn"
+   ],
+   [
+    null
+   ]
+  ]
+ },
+ {
+  "id": "replace_values",
+  "columns": [
+   "c"
+  ],
+  "rows": [
+   [
+    "a"
+   ],
+   [
+    "ab"
+   ],
+   [
+    "a"
+   ]
+  ],
+  "steps": [
+   {
+    "operation": "replace_values",
+    "column": "c",
+    "from_value": "a",
+    "to_value": "z"
+   }
+  ],
+  "expected_columns": [
+   "c"
+  ],
+  "expected_rows": [
+   [
+    "z"
+   ],
+   [
+    "ab"
+   ],
+   [
+    "z"
+   ]
+  ]
+ },
+ {
+  "id": "handle_missing",
+  "columns": [
+   "c"
+  ],
+  "rows": [
+   [
+    "a"
+   ],
+   [
+    null
+   ]
+  ],
+  "steps": [
+   {
+    "operation": "handle_missing",
+    "column": "c",
+    "strategy": "fill",
+    "fill_value": "unknown"
+   }
+  ],
+  "expected_columns": [
+   "c"
+  ],
+  "expected_rows": [
+   [
+    "a"
+   ],
+   [
+    "unknown"
+   ]
+  ]
+ },
+ {
+  "id": "convert_type",
+  "columns": [
+   "n"
+  ],
+  "rows": [
+   [
+    "12.50"
+   ],
+   [
+    "7"
+   ],
+   [
+    "abc"
+   ],
+   [
+    "12,5"
+   ]
+  ],
+  "steps": [
+   {
+    "operation": "convert_type",
+    "column": "n",
+    "target": "number"
+   }
+  ],
+  "expected_columns": [
+   "n"
+  ],
+  "expected_rows": [
+   [
+    "12.5"
+   ],
+   [
+    "7"
+   ],
+   [
+    "abc"
+   ],
+   [
+    "12,5"
+   ]
+  ]
+ },
+ {
+  "id": "standardize_dates",
+  "columns": [
+   "d"
+  ],
+  "rows": [
+   [
+    "2026-01-05"
+   ],
+   [
+    "06.01.2026"
+   ],
+   [
+    "soon"
+   ]
+  ],
+  "steps": [
+   {
+    "operation": "standardize_dates",
+    "column": "d"
+   }
+  ],
+  "expected_columns": [
+   "d"
+  ],
+  "expected_rows": [
+   [
+    "2026-01-05"
+   ],
+   [
+    "2026-01-06"
+   ],
+   [
+    "soon"
+   ]
+  ]
+ },
+ {
+  "id": "map_categories",
+  "columns": [
+   "s"
+  ],
+  "rows": [
+   [
+    "M"
+   ],
+   [
+    "F"
+   ],
+   [
+    "x"
+   ]
+  ],
+  "steps": [
+   {
+    "operation": "map_categories",
+    "column": "s",
+    "mapping": {
+     "M": "Male",
+     "F": "Female"
+    }
+   }
+  ],
+  "expected_columns": [
+   "s"
+  ],
+  "expected_rows": [
+   [
+    "Male"
+   ],
+   [
+    "Female"
+   ],
+   [
+    "x"
+   ]
+  ]
+ },
+ {
+  "id": "rename_drop_columns",
+  "columns": [
+   "a",
+   "b"
+  ],
+  "rows": [
+   [
+    "1",
+    "2"
+   ]
+  ],
+  "steps": [
+   {
+    "operation": "rename_drop_columns",
+    "rename": {
+     "a": "c"
+    },
+    "drop": [
+     "b"
+    ]
+   }
+  ],
+  "expected_columns": [
+   "c"
+  ],
+  "expected_rows": [
+   [
+    "1"
+   ]
+  ]
+ },
+ {
+  "id": "multi_empty_trim_dedupe",
+  "columns": [
+   "n"
+  ],
+  "rows": [
+   [
+    "Ann "
+   ],
+   [
+    null
+   ],
+   [
+    "Ann"
+   ]
+  ],
+  "steps": [
+   {
+    "operation": "remove_empty_rows"
+   },
+   {
+    "operation": "trim_whitespace",
+    "columns": [
+     "n"
+    ]
+   },
+   {
+    "operation": "remove_duplicates",
+    "keep": "first"
+   }
+  ],
+  "expected_columns": [
+   "n"
+  ],
+  "expected_rows": [
+   [
+    "Ann"
+   ]
+  ]
+ },
+ {
+  "id": "multi_rename_then_case",
+  "columns": [
+   "a"
+  ],
+  "rows": [
+   [
+    "x"
+   ]
+  ],
+  "steps": [
+   {
+    "operation": "rename_drop_columns",
+    "rename": {
+     "a": "b"
+    },
+    "drop": []
+   },
+   {
+    "operation": "change_case",
+    "columns": [
+     "b"
+    ],
+    "case": "upper"
+   }
+  ],
+  "expected_columns": [
+   "b"
+  ],
+  "expected_rows": [
+   [
+    "X"
+   ]
+  ]
+ }
+]

@@ -11,6 +11,7 @@ import {
   generateRecommendations,
   getAIStatus,
   getDatasetHistory,
+  planRequest,
   previewSteps,
   rejectRecommendation,
 } from "@/lib/api";
@@ -31,13 +32,15 @@ import type {
 import Link from "next/link";
 
 import PreviewView from "./PreviewView";
+import PlanBox from "./PlanBox";
+import RecipePicker from "./RecipePicker";
 import AISuggestions from "./AISuggestions";
 import RecommendationsPanel from "./RecommendationsPanel";
 import StepForm, { buildStep, emptyDraft, type Draft } from "./StepForm";
 
-/** Where previewed steps came from, when they are a suggestion rather than the user's own step. */
+/** Where previewed steps came from, when they are not a step the user built by hand. */
 interface Origin {
-  ref: RecommendationRef;
+  ref?: RecommendationRef; // set for suggestions and plans, so apply records the source
   title: string;
 }
 
@@ -219,19 +222,37 @@ export default function CleanPanel({
     }
   }
 
-  async function previewSuggestion(rec: Recommendation, alternative?: number) {
-    const planned = alternative === undefined ? rec.steps : rec.alternatives[alternative].steps;
+  /** Preview steps that were planned elsewhere: a suggestion, a plain-language plan or a recipe. */
+  async function previewPlanned(planned: Step[], origin: Origin) {
     setPhase({ kind: "previewing" });
     setError(null);
     setApproved(false);
     try {
       const { data } = await previewSteps(dataset.id, dataset.current_version, planned);
-      const label = alternative === undefined ? rec.title : rec.alternatives[alternative].label;
-      setPhase({ kind: "previewed", preview: data, steps: planned, origin: { ref: { id: rec.id, alternative }, title: label } });
+      setPhase({ kind: "previewed", preview: data, steps: planned, origin });
       setTimeout(() => previewBox.current?.scrollIntoView({ behavior: "smooth", block: "nearest" }), 0);
     } catch (err) {
       setPhase({ kind: "editing" });
-      setError(failure(err, "Could not preview the suggestion.", true));
+      setError(failure(err, "Could not preview the steps.", true));
+    }
+  }
+
+  function previewSuggestion(rec: Recommendation, alternative?: number) {
+    const planned = alternative === undefined ? rec.steps : rec.alternatives[alternative].steps;
+    const title = alternative === undefined ? rec.title : rec.alternatives[alternative].label;
+    return previewPlanned(planned, { ref: { id: rec.id, alternative }, title });
+  }
+
+  /** Ask for a plan; the checks are run first when this version has no report yet. */
+  async function plan(text: string) {
+    try {
+      return (await planRequest(dataset.id, text)).data;
+    } catch (err) {
+      if (!(err instanceof ApiError) || err.code !== "analysis_required") throw err;
+      const { data: checked } = await analyzeDataset(dataset.id, await rulesForCheck());
+      setReport(checked);
+      onChanged?.();
+      return (await planRequest(dataset.id, text)).data;
     }
   }
 
@@ -289,6 +310,17 @@ export default function CleanPanel({
 
       <div className="grid grid-cols-1 items-start gap-6 xl:grid-cols-[minmax(0,1fr)_minmax(0,1fr)]">
         <div className="flex flex-col gap-4">
+          <PlanBox
+            busy={busy}
+            plan={plan}
+            onPlan={(result, text) =>
+              void previewPlanned(result.steps, {
+                ref: result.recommendation_id ? { id: result.recommendation_id } : undefined,
+                title: result.explanation || text,
+              })
+            }
+          />
+          <RecipePicker busy={busy} onUse={(recipe) => void previewPlanned(recipe.steps, { title: `Recipe: ${recipe.name}` })} />
           <div className="flex flex-wrap items-center justify-between gap-3">
             <div>
               <h2 className="text-[15px] font-semibold text-ink">Suggested fixes</h2>
@@ -328,7 +360,7 @@ export default function CleanPanel({
                 <p className="text-xs text-muted">On version {shown.version}. Nothing has changed yet.</p>
               </div>
               {(phase.kind === "previewed" || phase.kind === "applying") && phase.origin && (
-                <p className="text-sm text-ink-2">Suggestion: {phase.origin.title}</p>
+                <p className="text-sm text-ink-2">From: {phase.origin.title}</p>
               )}
               {shown.steps.map((step) => (
                 <PreviewView key={step.index} step={step} />

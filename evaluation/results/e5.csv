@@ -1,0 +1,13 @@
+case,operation,cells_expected,cells_wrong,rows_expected,rows_got,correct
+remove_duplicates,remove_duplicates,4,0,2,2,yes
+remove_empty_rows,remove_empty_rows,4,0,2,2,yes
+trim_whitespace,trim_whitespace,2,0,1,1,yes
+change_case,change_case,3,0,3,3,yes
+replace_values,replace_values,3,0,3,3,yes
+handle_missing,handle_missing,2,0,2,2,yes
+convert_type,convert_type,4,0,4,4,yes
+standardize_dates,standardize_dates,3,0,3,3,yes
+map_categories,map_categories,3,0,3,3,yes
+rename_drop_columns,rename_drop_columns,1,0,1,1,yes
+multi_empty_trim_dedupe,remove_empty_rows,1,0,1,1,yes
+multi_rename_then_case,rename_drop_columns,1,0,1,1,yes

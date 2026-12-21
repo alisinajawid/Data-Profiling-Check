@@ -1,0 +1,407 @@
+[
+ {
+  "id": "p01",
+  "fixture": "messy_customers",
+  "request": "Remove the empty rows",
+  "reference": [
+   {
+    "operation": "remove_empty_rows"
+   }
+  ]
+ },
+ {
+  "id": "p02",
+  "fixture": "messy_customers",
+  "request": "Delete the blank lines",
+  "reference": [
+   {
+    "operation": "remove_empty_rows"
+   }
+  ]
+ },
+ {
+  "id": "p03",
+  "fixture": "messy_customers",
+  "request": "Remove extra spaces from the names",
+  "reference": [
+   {
+    "operation": "trim_whitespace",
+    "columns": [
+     "name"
+    ]
+   }
+  ]
+ },
+ {
+  "id": "p04",
+  "fixture": "messy_customers",
+  "request": "Trim whitespace in name and city",
+  "reference": [
+   {
+    "operation": "trim_whitespace",
+    "columns": [
+     "name",
+     "city"
+    ]
+   }
+  ]
+ },
+ {
+  "id": "p05",
+  "fixture": "messy_customers",
+  "request": "Write the city names in Title Case",
+  "reference": [
+   {
+    "operation": "change_case",
+    "columns": [
+     "city"
+    ],
+    "case": "title"
+   }
+  ]
+ },
+ {
+  "id": "p06",
+  "fixture": "messy_customers",
+  "request": "Make every name upper case",
+  "reference": [
+   {
+    "operation": "change_case",
+    "columns": [
+     "name"
+    ],
+    "case": "upper"
+   }
+  ]
+ },
+ {
+  "id": "p07",
+  "fixture": "messy_customers",
+  "request": "Make the city column lower case",
+  "reference": [
+   {
+    "operation": "change_case",
+    "columns": [
+     "city"
+    ],
+    "case": "lower"
+   }
+  ]
+ },
+ {
+  "id": "p08",
+  "fixture": "messy_customers",
+  "request": "Replace BISHKEK with Bishkek in city",
+  "reference": [
+   {
+    "operation": "replace_values",
+    "column": "city",
+    "from_value": "BISHKEK",
+    "to_value": "Bishkek"
+   }
+  ]
+ },
+ {
+  "id": "p09",
+  "fixture": "messy_customers",
+  "request": "In city, change bishkek to Bishkek and osh to Osh",
+  "reference": [
+   {
+    "operation": "map_categories",
+    "column": "city",
+    "mapping": {
+     "bishkek": "Bishkek",
+     "osh": "Osh"
+    }
+   }
+  ]
+ },
+ {
+  "id": "p10",
+  "fixture": "messy_customers",
+  "request": "Make all signup dates YYYY-MM-DD",
+  "reference": [
+   {
+    "operation": "standardize_dates",
+    "column": "signup_date"
+   }
+  ]
+ },
+ {
+  "id": "p11",
+  "fixture": "messy_customers",
+  "request": "Write signup_date as DD.MM.YYYY",
+  "reference": [
+   {
+    "operation": "standardize_dates",
+    "column": "signup_date",
+    "output_format": "DD.MM.YYYY"
+   }
+  ]
+ },
+ {
+  "id": "p12",
+  "fixture": "messy_customers",
+  "request": "Convert amount to numbers",
+  "reference": [
+   {
+    "operation": "convert_type",
+    "column": "amount",
+    "target": "number"
+   }
+  ]
+ },
+ {
+  "id": "p13",
+  "fixture": "messy_customers",
+  "request": "Rename signup_date to joined",
+  "reference": [
+   {
+    "operation": "rename_drop_columns",
+    "rename": {
+     "signup_date": "joined"
+    },
+    "drop": []
+   }
+  ]
+ },
+ {
+  "id": "p14",
+  "fixture": "messy_customers",
+  "request": "Drop the amount column",
+  "reference": [
+   {
+    "operation": "rename_drop_columns",
+    "rename": {},
+    "drop": [
+     "amount"
+    ]
+   }
+  ]
+ },
+ {
+  "id": "p15",
+  "fixture": "messy_customers",
+  "request": "Fill empty amounts with 0",
+  "reference": [
+   {
+    "operation": "handle_missing",
+    "column": "amount",
+    "strategy": "fill",
+    "fill_value": "0"
+   }
+  ]
+ },
+ {
+  "id": "p16",
+  "fixture": "messy_customers",
+  "request": "Mark rows where the city is empty",
+  "reference": [
+   {
+    "operation": "handle_missing",
+    "column": "city",
+    "strategy": "flag"
+   }
+  ]
+ },
+ {
+  "id": "p17",
+  "fixture": "messy_customers",
+  "request": "Remove rows without a customer_id",
+  "reference": [
+   {
+    "operation": "handle_missing",
+    "column": "customer_id",
+    "strategy": "drop_rows"
+   }
+  ]
+ },
+ {
+  "id": "p18",
+  "fixture": "messy_customers",
+  "request": "Remove empty rows and trim the names",
+  "reference": [
+   {
+    "operation": "remove_empty_rows"
+   },
+   {
+    "operation": "trim_whitespace",
+    "columns": [
+     "name"
+    ]
+   }
+  ]
+ },
+ {
+  "id": "p19",
+  "fixture": "messy_customers",
+  "request": "Trim names, then write cities in Title Case",
+  "reference": [
+   {
+    "operation": "trim_whitespace",
+    "columns": [
+     "name"
+    ]
+   },
+   {
+    "operation": "change_case",
+    "columns": [
+     "city"
+    ],
+    "case": "title"
+   }
+  ]
+ },
+ {
+  "id": "p20",
+  "fixture": "messy_customers",
+  "request": "Remove blank rows and put all dates in one format",
+  "reference": [
+   {
+    "operation": "remove_empty_rows"
+   },
+   {
+    "operation": "standardize_dates",
+    "column": "signup_date"
+   }
+  ]
+ },
+ {
+  "id": "p21",
+  "fixture": "quality_records",
+  "request": "Remove rows with a duplicate record_id",
+  "reference": [
+   {
+    "operation": "remove_duplicates",
+    "columns": [
+     "record_id"
+    ]
+   }
+  ]
+ },
+ {
+  "id": "p22",
+  "fixture": "quality_records",
+  "request": "Fill empty categories with unknown",
+  "reference": [
+   {
+    "operation": "handle_missing",
+    "column": "category",
+    "strategy": "fill",
+    "fill_value": "unknown"
+   }
+  ]
+ },
+ {
+  "id": "p23",
+  "fixture": "quality_records",
+  "request": "Flag the rows that have no category",
+  "reference": [
+   {
+    "operation": "handle_missing",
+    "column": "category",
+    "strategy": "flag"
+   }
+  ]
+ },
+ {
+  "id": "p24",
+  "fixture": "quality_records",
+  "request": "Delete rows with no category",
+  "reference": [
+   {
+    "operation": "handle_missing",
+    "column": "category",
+    "strategy": "drop_rows"
+   }
+  ]
+ },
+ {
+  "id": "p25",
+  "fixture": "quality_records",
+  "request": "Make category upper case",
+  "reference": [
+   {
+    "operation": "change_case",
+    "columns": [
+     "category"
+    ],
+    "case": "upper"
+   }
+  ]
+ },
+ {
+  "id": "p26",
+  "fixture": "quality_records",
+  "request": "Change repair to maintenance in category",
+  "reference": [
+   {
+    "operation": "replace_values",
+    "column": "category",
+    "from_value": "repair",
+    "to_value": "maintenance"
+   }
+  ]
+ },
+ {
+  "id": "p27",
+  "fixture": "quality_records",
+  "request": "Rename quantity to qty",
+  "reference": [
+   {
+    "operation": "rename_drop_columns",
+    "rename": {
+     "quantity": "qty"
+    },
+    "drop": []
+   }
+  ]
+ },
+ {
+  "id": "p28",
+  "fixture": "quality_records",
+  "request": "Drop the unit_price column",
+  "reference": [
+   {
+    "operation": "rename_drop_columns",
+    "rename": {},
+    "drop": [
+     "unit_price"
+    ]
+   }
+  ]
+ },
+ {
+  "id": "p29",
+  "fixture": "quality_records",
+  "request": "Write category in Title Case",
+  "reference": [
+   {
+    "operation": "change_case",
+    "columns": [
+     "category"
+    ],
+    "case": "title"
+   }
+  ]
+ },
+ {
+  "id": "p30",
+  "fixture": "quality_records",
+  "request": "Remove duplicate record ids and fill empty categories with unknown",
+  "reference": [
+   {
+    "operation": "remove_duplicates",
+    "columns": [
+     "record_id"
+    ]
+   },
+   {
+    "operation": "handle_missing",
+    "column": "category",
+    "strategy": "fill",
+    "fill_value": "unknown"
+   }
+  ]
+ }
+]

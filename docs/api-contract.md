@@ -354,6 +354,25 @@ renaming or dropping columns), `invalid_parameters`, `unknown_column`, `off_targ
 URLs and long numbers masked. When no provider answers, the call still returns 200 with
 `status: "unavailable"` and only the rule-based items.
 
+### Plain-language plans (A6)
+
+`POST /api/datasets/{id}/plan` with `{"request": "…"}` (1–1000 characters) returns `status`
+(`ok` / `blocked` / `no_plan` / `unavailable`), `version`, `steps`, `explanation`, `message`,
+`blocked[]`, `removes_data`, `recommendation_id`, `provider` and `model`. It changes nothing: send
+`steps` to `/preview`, then `/apply` with `recommendation_id`. A plan with one bad step is blocked
+as a whole. 409 `analysis_required` when the current version has no report.
+
+### Export and recipes (A8)
+
+| Method and path | What it does |
+|---|---|
+| `GET /api/datasets/{id}/export?format=csv\|xlsx&version=N` | Download a version (default: current). Text that a spreadsheet would run as a formula gets a leading `'`. |
+| `GET /api/recipes` | Your saved recipes, newest first. |
+| `POST /api/recipes` | `{"dataset_id", "name"}`: save that dataset's applied steps (at most 20). |
+| `DELETE /api/recipes/{id}` | Delete a recipe. |
+
+A recipe is replayed by sending its `steps` to `/preview` and `/apply`, like any other change.
+
 ## Errors
 
 Every error uses the same shape ([`examples/error_response.json`](examples/error_response.json)):

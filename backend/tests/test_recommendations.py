@@ -651,3 +651,10 @@ def test_two_parallel_requests_both_get_the_recommendations(app, client) -> None
         late = recommendation_store.generate(first, storage, mine)  # would hit the unique key
     assert [r.id for r in late.items] == [r.id for r in saved.items] and saved.items
     assert generate(client, dataset_id).status_code == 200
+
+
+def test_marked_empty_cells_are_not_marked_a_second_time() -> None:
+    frame = text_frame(q=["5", None, "7", "8"], q_missing=["false", "true", "false", "false"])
+    check = failed("completeness.required", "q", "q is required", [Evidence(row_number=2, column="q", reason="empty")])
+    built = rules.build(report_for(frame, [check]), frame)
+    assert [(b.kind, b.steps) for b in built if b.rule_id == "missing_required"] == [("review", [])]

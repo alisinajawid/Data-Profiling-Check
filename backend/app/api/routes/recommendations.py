@@ -12,8 +12,10 @@ from fastapi import APIRouter, Query, Request
 from app.api.deps import DbDep, StorageDep, UserDep
 from app.api.routes.datasets import GONE, NOT_FOUND
 from app.schemas.common import ErrorResponse
+from app.schemas.plan import PlanRequest, PlanResult
 from app.schemas.recommendations import GenerateRequest, RecommendationList, RecommendationOut
 from app.services import ai_recommendations as ai
+from app.services import planning
 from app.services import recommendation_store as store
 from app.services.ownership import owned_dataset
 
@@ -101,3 +103,34 @@ def list_recommendations(
 def reject(dataset_id: uuid.UUID, recommendation_id: uuid.UUID, user: UserDep, db: DbDep) -> RecommendationOut:
     dataset = owned_dataset(db, user, dataset_id)
     return store.reject(db, dataset, recommendation_id)
+
+
+@router.post(
+    "/datasets/{dataset_id}/plan",
+    response_model=PlanResult,
+    responses={
+        **NOT_FOUND,
+        **GONE,
+        409: {"model": ErrorResponse, "description": "analysis_required: run the checks on the current version"},
+    },
+    summary="Turn a plain-language request into a checked plan (changes nothing)",
+)
+def plan(
+    dataset_id: uuid.UUID,
+    body: PlanRequest,
+    request: Request,
+    user: UserDep,
+    db: DbDep,
+    storage: StorageDep,
+) -> PlanResult:
+    """The returned steps go through preview -> approve -> apply like any other."""
+    dataset = owned_dataset(db, user, dataset_id)
+    return planning.make_plan(
+        db,
+        storage,
+        request.app.state.gateway,
+        dataset,
+        user.id,
+        body.request,
+        getattr(request.state, "request_id", None),
+    )

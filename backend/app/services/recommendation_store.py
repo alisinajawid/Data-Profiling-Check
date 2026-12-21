@@ -96,7 +96,9 @@ def listing(dataset: Dataset, version: int, analysis_id=None) -> RecommendationL
     rows = [
         r
         for r in dataset.recommendations
-        if r.version_number == version and (analysis_id is None or r.analysis_id == analysis_id)
+        if r.version_number == version
+        and r.analysis_id is not None  # plain-language plans (A6) are not report suggestions
+        and (analysis_id is None or r.analysis_id == analysis_id)
     ]
     if analysis_id is None and rows:
         newest = max(rows, key=lambda r: as_utc(r.created_at)).analysis_id

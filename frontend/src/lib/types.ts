@@ -527,3 +527,25 @@ export interface PingResult {
   latency_ms: number;
   failures: { provider: string; kind: string }[];
 }
+
+/** backend/app/schemas/plan.py */
+export interface PlanResult {
+  status: "ok" | "blocked" | "no_plan" | "unavailable";
+  version: number;
+  steps: Step[];
+  explanation: string;
+  message: string | null;
+  blocked: { code: string; message: string }[];
+  removes_data: boolean;
+  recommendation_id: string | null;
+  provider: string | null;
+  model: string | null;
+}
+
+/** backend/app/schemas/recipes.py */
+export interface Recipe {
+  id: string;
+  name: string;
+  steps: Step[];
+  created_at: string;
+}

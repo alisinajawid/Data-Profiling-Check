@@ -4,10 +4,12 @@ The flow is preview -> the user approves -> apply. See services/cleaning.py for
 the rules (version check, preview_id, confirmation of data removal).
 """
 
+import re
 import uuid
-from typing import Annotated
+from typing import Annotated, Literal
+from urllib.parse import quote
 
-from fastapi import APIRouter, Query, status
+from fastapi import APIRouter, Query, Response, status
 
 from app.api.deps import DbDep, StorageDep, UserDep
 from app.api.routes.datasets import GONE, NOT_FOUND, to_out
@@ -22,7 +24,7 @@ from app.schemas.transforms import (
     TransformPreview,
 )
 from app.schemas.workspace import DatasetVersionOut
-from app.services import cleaning
+from app.services import cleaning, export
 from app.services.ownership import owned_dataset
 from app.services.transforms import REGISTRY
 
@@ -117,3 +119,36 @@ def rows(
 ) -> RowsPage:
     dataset = owned_dataset(db, user, dataset_id)
     return cleaning.rows_page(db, storage, dataset, version, offset, limit)
+
+
+EXPORTS = {
+    "csv": ("text/csv; charset=utf-8", export.to_csv),
+    "xlsx": ("application/vnd.openxmlformats-officedocument.spreadsheetml.sheet", export.to_xlsx),
+}
+
+
+@router.get(
+    "/datasets/{dataset_id}/export",
+    response_class=Response,
+    responses={**NOT_FOUND, **GONE},
+    summary="Download a version as CSV or XLSX (default: the current one)",
+)
+def download(
+    dataset_id: uuid.UUID,
+    user: UserDep,
+    db: DbDep,
+    storage: StorageDep,
+    version: Annotated[int | None, Query(ge=1)] = None,
+    format: Literal["csv", "xlsx"] = "csv",
+) -> Response:
+    dataset = owned_dataset(db, user, dataset_id)
+    number, frame = cleaning.load_version(db, storage, dataset, version)
+    media_type, write = EXPORTS[format]
+    stem = dataset.file_name.rsplit(".", 1)[0]
+    name = f"{stem}_v{number}.{format}"
+    plain = re.sub(r"[^A-Za-z0-9._ -]", "_", name)
+    return Response(
+        write(frame),
+        media_type=media_type,
+        headers={"Content-Disposition": f"attachment; filename=\"{plain}\"; filename*=UTF-8''{quote(name)}"},
+    )

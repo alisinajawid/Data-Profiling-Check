@@ -16,6 +16,8 @@ import type {
   ErrorResponse,
   Me,
   PingResult,
+  PlanResult,
+  Recipe,
   Recommendation,
   RecommendationList,
   RecommendationRef,
@@ -278,4 +280,47 @@ export function getAIStatus(): Promise<ApiResult<AIStatus>> {
 /** Sends a tiny test prompt through the provider chain (uses a few tokens of a free quota). */
 export function pingAI(): Promise<ApiResult<PingResult>> {
   return postJson<PingResult>("/ai/ping", {});
+}
+
+// ---------- plain-language plans (A6) ----------
+
+/** Turn a request in everyday words into checked steps. Changes nothing. */
+export function planRequest(datasetId: string, text: string): Promise<ApiResult<PlanResult>> {
+  return postJson<PlanResult>(`/datasets/${datasetId}/plan`, { request: text });
+}
+
+// ---------- export and recipes (A8) ----------
+
+/** Fetch a version with the sign-in token, then hand it to the browser as a file. */
+export async function downloadDataset(datasetId: string, format: "csv" | "xlsx"): Promise<void> {
+  const response = await fetch(`${API_BASE_URL}/datasets/${datasetId}/export?format=${format}`, {
+    headers: await authHeader(),
+  });
+  if (!response.ok) {
+    const body: unknown = await response.json().catch(() => null);
+    throw new ApiError(
+      isErrorResponse(body) ? body.error.message : "Could not download the file.",
+      isErrorResponse(body) ? body.error.code : "http_error",
+      response.status,
+    );
+  }
+  const name = /filename="([^"]+)"/.exec(response.headers.get("Content-Disposition") ?? "")?.[1];
+  const url = URL.createObjectURL(await response.blob());
+  const link = document.createElement("a");
+  link.href = url;
+  link.download = name ?? `data.${format}`;
+  link.click();
+  URL.revokeObjectURL(url);
+}
+
+export function listRecipes(): Promise<ApiResult<Recipe[]>> {
+  return request<Recipe[]>("/recipes", { cache: "no-store" });
+}
+
+export function saveRecipe(datasetId: string, name: string): Promise<ApiResult<Recipe>> {
+  return postJson<Recipe>("/recipes", { dataset_id: datasetId, name });
+}
+
+export function deleteRecipe(recipeId: string): Promise<ApiResult<null>> {
+  return request<null>(`/recipes/${recipeId}`, { method: "DELETE" });
 }

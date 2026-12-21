@@ -170,6 +170,33 @@ python ../evaluation/evaluate_guardrails.py   # writes evaluation/results/guardr
 
 The same cases run in `pytest`, so a change that weakens a guardrail fails the tests.
 
+## Plain-language commands, export and recipes (A6, A8)
+
+On the **Clean** tab, say what you want ("remove the empty rows and make all dates YYYY-MM-DD").
+The model only proposes steps; code checks them and you approve the preview. The plan is requested
+in JSON mode and validated by the backend (provider tool calling is not used). Without a provider
+key, `LLM_CHAIN=fake` gives an offline demo that matches a few keywords and is not a language model.
+
+The **Data** tab downloads any current version as CSV or XLSX. **History** saves the applied steps
+as a recipe, which the Clean tab of a later upload can preview and apply.
+
+Recipes need one new table: run `alembic upgrade head` in `backend/` (migration 0007).
+
+## Evaluation (A10)
+
+From `Coding/`:
+
+```bash
+backend/.venv/bin/python -m evaluation.run
+```
+
+Runs E1 (issue detection), E2 (planning, offline models only), E3 (guardrails), E5
+(transformations), E6 (before and after) and E7 (performance) and writes `evaluation/results/`.
+For E2 on real models set the keys in `backend/.env`, then add
+`--experiment e2 --models groq,gemini`. In E2, `reference` only checks that the hand-written plans
+are valid and `fake` is the keyword demo: neither is a model result. E6 counts fewer rule
+violations, which does not show that the data is factually correct.
+
 ## API contract
 
 Request and response formats are defined in `backend/app/schemas/`, mirrored in
@@ -217,3 +244,6 @@ green and shows a request ID. If you move or rename the project folder, delete
 - [x] A4 — LLM provider layer: one call path for every AI task, fallback chain, prompt templates, tracing
 - [x] UI redesign — landing page, sign-in page, sidebar app, dataset pages with tabs (Overview, Data, Quality, Anomalies, Clean, History), problem map and charts
 - [x] A5 — AI recommendations with a guardrail validator (37 E3 cases: 0 unsafe suggestions shown, all failures fall back)
+- [x] A6 — plain-language commands: request → checked plan → preview → approval
+- [x] A8 — export (CSV, XLSX, formula-injection protection) and recipes
+- [ ] A10 — evaluation runner and offline experiments done; real-model E2, E4 and review of the cases still open

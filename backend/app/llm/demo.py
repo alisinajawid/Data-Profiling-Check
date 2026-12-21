@@ -109,8 +109,34 @@ def _suggest(finding: dict, table: dict) -> dict:
     return review
 
 
+def _plan(wanted: str, table: dict) -> dict:
+    """Keyword matching, enough for demos of the plain-language flow."""
+    text = wanted.lower()
+    columns = table.get("columns", [])
+    texts = [c["name"] for c in columns if c.get("type") in ("text", "categorical")]
+    steps: list[dict] = []
+    if re.search(r"empty rows|blank rows", text):
+        steps.append({"operation": "remove_empty_rows"})
+    if texts and re.search(r"spaces|whitespace|trim", text):
+        steps.append({"operation": "trim_whitespace", "columns": texts})
+    if re.search(r"duplicate|repeated", text):
+        steps.append({"operation": "remove_duplicates", "keep": "first"})
+    if re.search(r"\bdates?\b", text):
+        steps += [
+            {"operation": "standardize_dates", "column": c["name"], "input_format": "auto"}
+            for c in columns
+            if c.get("type") == "date"
+        ]
+    if not steps:
+        return {"steps": [], "cannot_do": "The offline demo does not understand this request."}
+    return {"steps": steps, "explanation": "Steps matching the words of the request (offline demo)."}
+
+
 def respond(request: CompletionRequest) -> str:
     data = _fenced(request)
+    if "request" in data:
+        table = data.get("table") if isinstance(data.get("table"), dict) else {}
+        return json.dumps(_plan(str(data["request"]), table))
     findings = data.get("findings")
     if not isinstance(findings, list):
         return '{"ok": true}'  # the ping prompt

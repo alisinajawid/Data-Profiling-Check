@@ -1,6 +1,7 @@
 "use client";
 
 import DataTable from "@/components/DataTable";
+import ExportButtons from "@/components/ExportButtons";
 import { useDataset } from "@/components/dataset/DatasetContext";
 import ProfileTable from "@/components/ProfileTable";
 import { Notice, PageBody, Section } from "@/components/ui/PageHeader";
@@ -17,7 +18,10 @@ export default function DataPage() {
         )}
         <Section title="Rows" description="Any version, so you can compare the original with the cleaned data.">
           {dataset.status === "active" ? (
-            <DataTable datasetId={dataset.id} versions={dataset.versions} current={dataset.current_version} />
+            <div className="flex flex-col gap-3">
+              <ExportButtons datasetId={dataset.id} version={dataset.current_version} />
+              <DataTable datasetId={dataset.id} versions={dataset.versions} current={dataset.current_version} />
+            </div>
           ) : (
             <Notice tone="warn">The working copy is gone, so the rows cannot be shown. The reports are kept.</Notice>
           )}

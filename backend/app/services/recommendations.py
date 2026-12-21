@@ -388,9 +388,16 @@ def rule_missing_required(check: CheckResult, ctx: Context) -> Draft | None:
         )
         alternatives = [drop_alt]
         title = f"Mark {plural(count, 'empty cell')} in {column}"
+    kind = "fix"
+    if f"{column}_missing" in ctx.frame.columns:  # marked by an earlier step; do not mark twice
+        alternatives = [a for a in alternatives if a is not flag_alt]
+        if not textual:
+            kind, steps, alternatives = "review", [], []
+            title = f"Decide about {plural(count, 'marked empty cell')} in {column}"
+            risks = [f"The rows are already marked in {column}_missing."]
     return Draft(
         rule_id="missing_required",
-        kind="fix",
+        kind=kind,
         title=title,
         explanation=explanation,
         risks=risks,

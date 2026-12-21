@@ -238,6 +238,18 @@ def to_step_out(step: TransformationStep) -> StepOut:
     )
 
 
+def load_version(
+    db: Session, storage: DatasetStorage, dataset: Dataset, version: int | None
+) -> tuple[int, pd.DataFrame]:
+    """A stored version's number and data (default: the current one)."""
+    ensure_available(db, storage, dataset)
+    number = version or dataset.current_version
+    match = next((v for v in dataset.versions if v.number == number), None)
+    if match is None:
+        raise AppError(ErrorCode.NOT_FOUND, f"Version {number} does not exist.")
+    return number, storage.load(match.storage_key)
+
+
 def rows_page(
     db: Session,
     storage: DatasetStorage,
@@ -247,12 +259,7 @@ def rows_page(
     limit: int,
 ) -> RowsPage:
     """A page of rows of any stored version (the original upload included)."""
-    ensure_available(db, storage, dataset)
-    number = version or dataset.current_version
-    match = next((v for v in dataset.versions if v.number == number), None)
-    if match is None:
-        raise AppError(ErrorCode.NOT_FOUND, f"Version {number} does not exist.")
-    frame = storage.load(match.storage_key)
+    number, frame = load_version(db, storage, dataset, version)
     page = frame.iloc[offset : offset + min(limit, MAX_PAGE_ROWS)]
     rows: list[dict[str, CellValue]] = []
     for index, record in zip(page.index, page.to_dict(orient="records"), strict=True):

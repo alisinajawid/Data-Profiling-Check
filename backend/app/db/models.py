@@ -235,6 +235,19 @@ class AIRun(Base):
     dataset: Mapped[Dataset] = relationship(back_populates="ai_runs")
 
 
+class Recipe(Base):
+    """A named list of steps to replay on a later upload (A8). Replaying goes through the
+    normal preview -> approve -> apply flow."""
+
+    __tablename__ = "recipes"
+
+    id: Mapped[uuid.UUID] = mapped_column(Uuid, primary_key=True, default=uuid.uuid4)
+    workspace_id: Mapped[uuid.UUID] = mapped_column(ForeignKey("workspaces.id", ondelete="CASCADE"), index=True)
+    name: Mapped[str] = mapped_column(String(120))
+    steps: Mapped[list] = mapped_column(JSONType)
+    created_at: Mapped[datetime] = mapped_column(DateTime(timezone=True), default=utcnow)
+
+
 class LLMCall(Base):
     """One provider attempt (A4). Stores sizes and a prompt hash, never the prompt or answer text."""
 

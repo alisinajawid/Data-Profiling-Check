@@ -3,6 +3,7 @@
 import { useEffect, useState } from "react";
 
 import BarList from "@/components/charts/BarList";
+import SaveRecipe from "@/components/SaveRecipe";
 import { useDataset } from "@/components/dataset/DatasetContext";
 import { PageBody, Section } from "@/components/ui/PageHeader";
 import { getDatasetHistory } from "@/lib/api";
@@ -64,6 +65,7 @@ export default function HistoryPage() {
               );
             })}
           </ol>
+          {!!steps?.length && <SaveRecipe datasetId={dataset.id} />}
         </Section>
 
         <aside className={`${ui.panel} flex flex-col gap-4 p-5`}>
