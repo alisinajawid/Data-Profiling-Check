@@ -43,6 +43,7 @@ class ErrorCode(str, Enum):
     RECOMMENDATION_MISMATCH = "recommendation_mismatch"
     RECOMMENDATION_CLOSED = "recommendation_closed"
     AI_UNAVAILABLE = "ai_unavailable"
+    AI_LIMIT_REACHED = "ai_limit_reached"
 
 
 # Default HTTP status for each code, so callers rarely need to pass one.
@@ -69,6 +70,7 @@ DEFAULT_STATUS: dict[ErrorCode, int] = {
     ErrorCode.RECOMMENDATION_MISMATCH: status.HTTP_409_CONFLICT,
     ErrorCode.RECOMMENDATION_CLOSED: status.HTTP_409_CONFLICT,
     ErrorCode.AI_UNAVAILABLE: status.HTTP_503_SERVICE_UNAVAILABLE,
+    ErrorCode.AI_LIMIT_REACHED: status.HTTP_429_TOO_MANY_REQUESTS,
 }
 
 INTERNAL_ERROR_MESSAGE = (

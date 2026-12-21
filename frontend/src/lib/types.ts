@@ -549,3 +549,22 @@ export interface Recipe {
   steps: Step[];
   created_at: string;
 }
+
+/** backend/app/schemas/ai_assist.py */
+export interface RulesResult {
+  status: "ok" | "no_rules" | "unavailable";
+  config: AnalysisConfig | null;
+  reasons: { rule: string; why: string }[];
+  dropped: { rule: string; reason: string }[];
+  message: string | null;
+  provider: string | null;
+  model: string | null;
+}
+
+export interface AskResult {
+  status: "ok" | "unavailable";
+  answer: string;
+  message: string | null;
+  provider: string | null;
+  model: string | null;
+}

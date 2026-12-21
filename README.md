@@ -182,6 +182,16 @@ as a recipe, which the Clean tab of a later upload can preview and apply.
 
 Recipes need one new table: run `alembic upgrade head` in `backend/` (migration 0007).
 
+## Suggested rules, questions and limits (A7, A9)
+
+On the **Quality** tab, **Suggest rules with AI** fills the rules box with rules that code has
+checked against the table (existing columns, numbers only for ranges, known date formats); the
+ones left out are listed with the reason. Nothing runs until you check again. The **Overview**
+tab has **Ask about this data**, answered from a summary of the checks, never the rows.
+
+Each user gets `AI_DAILY_LIMIT` AI requests per 24 hours (default 50). Deployment steps are in
+[docs/deployment.md](docs/deployment.md).
+
 ## Evaluation (A10)
 
 From `Coding/`:
@@ -245,5 +255,7 @@ green and shows a request ID. If you move or rename the project folder, delete
 - [x] UI redesign — landing page, sign-in page, sidebar app, dataset pages with tabs (Overview, Data, Quality, Anomalies, Clean, History), problem map and charts
 - [x] A5 — AI recommendations with a guardrail validator (37 E3 cases: 0 unsafe suggestions shown, all failures fall back)
 - [x] A6 — plain-language commands: request → checked plan → preview → approval
+- [x] A7 — AI-suggested rules and questions about the data
 - [x] A8 — export (CSV, XLSX, formula-injection protection) and recipes
+- [ ] A9 — daily AI limit and deployment files done; hosting not set up yet
 - [ ] A10 — evaluation runner and offline experiments done; real-model E2, E4 and review of the cases still open

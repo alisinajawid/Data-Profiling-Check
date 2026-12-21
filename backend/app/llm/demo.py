@@ -137,8 +137,33 @@ def respond(request: CompletionRequest) -> str:
     if "request" in data:
         table = data.get("table") if isinstance(data.get("table"), dict) else {}
         return json.dumps(_plan(str(data["request"]), table))
+    if "question" in data:
+        return json.dumps({"answer": "This is the offline demo, not a language model, so it cannot answer "
+                           "questions. The Quality and Anomalies tabs list every problem the checks found."})
+    if "date_formats" in data:
+        table = data.get("table") if isinstance(data.get("table"), dict) else {}
+        return json.dumps(_rules(table))
     findings = data.get("findings")
     if not isinstance(findings, list):
         return '{"ok": true}'  # the ping prompt
     table = data.get("table") if isinstance(data.get("table"), dict) else {}
     return json.dumps({"recommendations": [_suggest(f, table) for f in findings]})  # type: ignore[arg-type]
+
+
+def _rules(table: dict) -> dict:
+    """Offline stand-in for suggested rules: id-like columns are required and unique, date
+    columns are YYYY-MM-DD. A keyword heuristic, not a model."""
+    out: dict = {"required_columns": [], "key_columns": [], "range_rules": [], "date_rules": [], "why": {}}
+    rows = table.get("rows")
+    for column in table.get("columns", []):
+        if not isinstance(column, dict):
+            continue
+        name, kind = str(column.get("name", "")), column.get("type")
+        if kind == "identifier" or name.lower().endswith("id"):
+            out["required_columns"].append(name)
+            if column.get("distinct") == rows:
+                out["key_columns"].append(name)
+        if kind == "date":
+            out["date_rules"].append({"column": name, "format": "YYYY-MM-DD", "why": "Offline demo default."})
+    out["why"] = {"required_columns": "Identifier columns (offline demo).", "key_columns": "Unique identifiers."}
+    return out

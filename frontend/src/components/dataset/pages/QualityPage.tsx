@@ -5,6 +5,7 @@ import { useState } from "react";
 import { useDataset } from "@/components/dataset/DatasetContext";
 import QualityChecks from "@/components/QualityChecks";
 import RulesEditor, { parseRules } from "@/components/RulesEditor";
+import SuggestRules from "@/components/SuggestRules";
 import { Notice, PageBody } from "@/components/ui/PageHeader";
 import { ApiError, analyzeDataset } from "@/lib/api";
 import { notifyDatasetsChanged } from "@/lib/events";
@@ -39,6 +40,7 @@ export default function QualityPage() {
           <details className="rounded-lg border border-line bg-surface">
             <summary className="cursor-pointer px-4 py-3 text-sm font-medium text-ink">Change the rules and check again</summary>
             <div className="flex flex-col gap-3 border-t border-line p-4">
+              <SuggestRules datasetId={dataset.id} disabled={running} onRules={(config) => setRules(JSON.stringify(config, null, 2))} />
               <RulesEditor value={rules} onChange={setRules} disabled={running} />
               {error && <Notice tone="fail">{error}</Notice>}
               <button type="button" className={`${ui.primary} self-start`} disabled={running} onClick={() => void rerun()}>

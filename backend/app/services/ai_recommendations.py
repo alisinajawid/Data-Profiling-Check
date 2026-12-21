@@ -35,6 +35,7 @@ from app.schemas.common import ColumnType
 from app.schemas.recommendations import RecommendationList
 from app.schemas.report import AnalysisReport
 from app.services import ai_guardrails as guard
+from app.services.ai_quota import check_quota
 from app.services import recommendation_store as store
 from app.services import recommendations as rules
 from app.services.datasets import as_utc, current_version, ensure_available
@@ -146,6 +147,7 @@ def recommend(
     user_id: uuid.UUID,
     request_id: str | None = None,
     analysis_id=None,
+    daily_limit: int = 0,
 ) -> RecommendationList:
     """AI recommendations for the newest report of the current version.
 
@@ -160,6 +162,7 @@ def recommend(
     if previous is not None and previous.status != "unavailable":
         return store.listing(dataset, version.number, analysis.id)
 
+    check_quota(db, user_id, daily_limit)
     report = AnalysisReport.model_validate(analysis.report)
     frame = storage.load(version.storage_key)
     items = known_findings(report, frame)

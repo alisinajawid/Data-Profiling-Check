@@ -17,6 +17,8 @@ import type {
   Me,
   PingResult,
   PlanResult,
+  RulesResult,
+  AskResult,
   Recipe,
   Recommendation,
   RecommendationList,
@@ -323,4 +325,15 @@ export function saveRecipe(datasetId: string, name: string): Promise<ApiResult<R
 
 export function deleteRecipe(recipeId: string): Promise<ApiResult<null>> {
   return request<null>(`/recipes/${recipeId}`, { method: "DELETE" });
+}
+
+// ---------------------------------------------------------------- A7: AI rules and questions
+
+/** Suggested rules, checked against the table. Runs nothing. */
+export function suggestRules(datasetId: string): Promise<ApiResult<RulesResult>> {
+  return postJson<RulesResult>(`/datasets/${datasetId}/rules/suggest`, {});
+}
+
+export function askAboutData(datasetId: string, question: string): Promise<ApiResult<AskResult>> {
+  return postJson<AskResult>(`/datasets/${datasetId}/ask`, { question });
 }

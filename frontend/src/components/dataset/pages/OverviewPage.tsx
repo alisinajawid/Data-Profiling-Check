@@ -6,6 +6,7 @@ import { useEffect, useState } from "react";
 import BarList from "@/components/charts/BarList";
 import CellMap, { type CellMark, marksFromReport } from "@/components/charts/CellMap";
 import CheckBars from "@/components/charts/CheckBars";
+import AskBox from "@/components/AskBox";
 import { useDataset } from "@/components/dataset/DatasetContext";
 import { Notice, PageBody } from "@/components/ui/PageHeader";
 import { generateRecommendations } from "@/lib/api";
@@ -58,6 +59,7 @@ export default function OverviewPage() {
   return (
     <PageBody>
       <div className="flex flex-col gap-6">
+        {active && <AskBox datasetId={dataset.id} />}
         {outdated && (
           <Notice tone="warn">
             <span className="flex flex-wrap items-center justify-between gap-3">

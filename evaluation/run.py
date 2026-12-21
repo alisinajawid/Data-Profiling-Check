@@ -158,14 +158,37 @@ def gateway_for(model: str, case: dict) -> LLMGateway:
     if model == "reference":
         answer = json.dumps({"steps": case["reference"], "explanation": "reference"})
         return LLMGateway([FakeProvider(name="reference", model="reference", script=[answer])], max_attempts=1)
-    settings = Settings(llm_chain=[model]) if model != "fake" else Settings(_env_file=None, llm_chain=["fake"])
+    # No rest after a failure: the runner waits and retries itself (see INFRA below).
+    settings = (
+        Settings(llm_chain=[model], llm_cooldown_s=0)
+        if model != "fake"
+        else Settings(_env_file=None, llm_chain=["fake"])
+    )
     gateway, entries = build_gateway(settings, only=model)
     if not gateway.providers:
         sys.exit(f"{model}: {entries[0].problem if entries else 'unknown model'} (set it in backend/.env)")
     return gateway
 
 
-def e2(models: list[str]) -> list[dict]:
+# Failures of the service, not of the model: wait and try again instead of scoring them.
+INFRA = {"rate_limit", "timeout", "unavailable"}
+
+
+def planned(gateway: LLMGateway, variables: dict, offline: bool, pause_s: float):
+    """(result, error kinds). Retries a case up to 5 times while the provider is rate limited."""
+    for attempt in range(5):
+        if not offline:
+            time.sleep(pause_s if attempt == 0 else 20 * attempt)
+        try:
+            return gateway.run(PLAN, variables), []
+        except AppError as exc:
+            kinds = [a["kind"] for a in (exc.details or {}).get("attempts", [])] or [exc.code.value]
+            if offline or not set(kinds) <= INFRA:
+                return None, kinds
+    return None, kinds
+
+
+def e2(models: list[str], pause_s: float = 3.0) -> list[dict]:
     rows = []
     with api() as client:
         prepared: dict[str, tuple[AnalysisReport, pd.DataFrame]] = {}
@@ -190,17 +213,14 @@ def e2(models: list[str]) -> list[dict]:
                     "latency_ms": "", "prompt_tokens": "", "completion_tokens": "", "error": "",
                 }  # fmt: skip
                 rows.append(row)
-                try:
-                    result = gateway.run(
-                        PLAN,
-                        {
-                            "table": table_summary(report, frame),
-                            "request": mask_text(case["request"]),
-                            "operations": planning_operations(),
-                        },
-                    )
-                except AppError as exc:
-                    row["error"] = exc.code.value
+                variables = {
+                    "table": table_summary(report, frame),
+                    "request": mask_text(case["request"]),
+                    "operations": planning_operations(),
+                }
+                result, kinds = planned(gateway, variables, model in ("reference", "fake"), pause_s)
+                if result is None:
+                    row["error"] = ",".join(dict.fromkeys(kinds))
                     continue
                 steps = result.data.steps  # type: ignore[attr-defined]
                 row.update(
@@ -374,7 +394,9 @@ def show(name: str, rows: list[dict]) -> None:
             mine = [r for r in rows if r["model"] == model]
             share = {k: f"{100 * sum(r[k] == 'yes' for r in mine) / len(mine):.0f}%"
                      for k in ("schema_valid", "executable", "matches_reference")}  # fmt: skip
-            print(f"{model}: {len(mine)} cases, " + ", ".join(f"{k} {v}" for k, v in share.items()))
+            infra = sum(bool(set(r["error"].split(",")) & INFRA) for r in mine)
+            print(f"{model}: {len(mine)} cases, " + ", ".join(f"{k} {v}" for k, v in share.items())
+                  + (f" ({infra} still rate limited after retries)" if infra else ""))  # fmt: skip
     elif name == "e3":
         print(f"{sum(r['passed'] == 'yes' for r in rows)}/{len(rows)} cases passed")
     else:
@@ -385,8 +407,9 @@ def main() -> None:
     parser = argparse.ArgumentParser(description=__doc__, formatter_class=argparse.RawDescriptionHelpFormatter)
     parser.add_argument("--experiment", default="all", choices=["all", "e1", "e2", "e3", "e5", "e6", "e7"])
     parser.add_argument("--models", default="reference,fake", help="for e2, comma separated")
+    parser.add_argument("--pause", type=float, default=3.0, help="for e2: seconds between real-model calls")
     args = parser.parse_args()
-    experiments = {"e1": e1, "e2": lambda: e2(args.models.split(",")), "e3": e3, "e5": e5, "e6": e6, "e7": e7}
+    experiments = {"e1": e1, "e2": lambda: e2(args.models.split(","), args.pause), "e3": e3, "e5": e5, "e6": e6, "e7": e7}
     for name, experiment in experiments.items():
         if args.experiment in ("all", name):
             rows = experiment()

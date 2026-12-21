@@ -181,7 +181,72 @@ PLAN = PromptTemplate(
     max_tokens=1500,
 )
 
-PROMPTS: dict[str, PromptTemplate] = {p.name: p for p in (PING, RECOMMEND, PLAN)}
+# ---------------------------------------------------------------- A7: suggested rules
+
+
+class RulesOut(BaseModel):
+    """Loose on purpose: services/ai_assist.py keeps each rule only if it fits the data."""
+
+    required_columns: list[str] = Field(default_factory=list, max_length=50)
+    key_columns: list[str] = Field(default_factory=list, max_length=10)
+    range_rules: list[dict[str, Any]] = Field(default_factory=list, max_length=50)
+    date_rules: list[dict[str, Any]] = Field(default_factory=list, max_length=50)
+    why: dict[str, str] = Field(default_factory=dict)
+
+
+RULES = PromptTemplate(
+    name="rules",
+    version=1,
+    system=(
+        "You suggest data quality rules for a table so a person can check it. A program keeps only "
+        "rules that fit the table, and the person reviews them before any check runs.\n\n"
+        "Rules:\n"
+        "- Use only column names from the table section, spelled exactly.\n"
+        "- required_columns: columns every row must fill in.\n"
+        "- key_columns: columns whose values must be unique (identifiers).\n"
+        "- range_rules: numeric columns only, with min and/or max that a sensible value never leaves.\n"
+        "- date_rules: date columns only, format one of {date_formats}.\n"
+        "- Give each range and date rule a short 'why'; put reasons for required and key columns in 'why'.\n"
+        "- Suggest only rules the table supports; fewer good rules are better than many guesses."
+    ),
+    user=(
+        "The table (columns, types, counts and masked examples):\n{table}\n\n"
+        "Answer with one JSON object of this shape and nothing else:\n"
+        '{{"required_columns": ["..."], "key_columns": ["..."], '
+        '"range_rules": [{{"column": "...", "min": 0, "max": 100, "why": "..."}}], '
+        '"date_rules": [{{"column": "...", "format": "YYYY-MM-DD", "why": "..."}}], '
+        '"why": {{"required_columns": "...", "key_columns": "..."}}}}'
+    ),
+    output=RulesOut,
+    max_tokens=1500,
+)
+
+# ---------------------------------------------------------------- A7: questions about the data
+
+
+class AskOut(BaseModel):
+    answer: str = Field(default="", max_length=8000)
+
+
+ASK = PromptTemplate(
+    name="ask",
+    version=1,
+    system=(
+        "You answer a person's question about their table. You see only a summary: column types, "
+        "counts, masked examples and the results of the quality checks, never the rows. Use only "
+        "numbers that appear in the summary and never invent values. If the summary cannot answer "
+        "the question, say so and say which tab of the app (Data, Quality, Anomalies, Clean) would "
+        "help. Answer in at most 5 short sentences of plain language for someone who does not program."
+    ),
+    user=(
+        "The table:\n{table}\n\nResults of the checks:\n{checks}\n\nThe question:\n{question}\n\n"
+        'Answer with one JSON object and nothing else: {{"answer": "..."}}'
+    ),
+    output=AskOut,
+    max_tokens=800,
+)
+
+PROMPTS: dict[str, PromptTemplate] = {p.name: p for p in (PING, RECOMMEND, PLAN, RULES, ASK)}
 
 
 def get_prompt(name: str) -> PromptTemplate:

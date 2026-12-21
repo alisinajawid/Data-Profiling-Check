@@ -12,8 +12,10 @@ from fastapi import APIRouter, Query, Request
 from app.api.deps import DbDep, StorageDep, UserDep
 from app.api.routes.datasets import GONE, NOT_FOUND
 from app.schemas.common import ErrorResponse
+from app.schemas.ai_assist import AskRequest, AskResult, RulesResult
 from app.schemas.plan import PlanRequest, PlanResult
 from app.schemas.recommendations import GenerateRequest, RecommendationList, RecommendationOut
+from app.services import ai_assist
 from app.services import ai_recommendations as ai
 from app.services import planning
 from app.services import recommendation_store as store
@@ -75,6 +77,7 @@ def generate_ai(
         user.id,
         getattr(request.state, "request_id", None),
         body.analysis_id if body else None,
+        daily_limit=request.app.state.settings.ai_daily_limit,
     )
 
 
@@ -133,4 +136,43 @@ def plan(
         user.id,
         body.request,
         getattr(request.state, "request_id", None),
+        daily_limit=request.app.state.settings.ai_daily_limit,
     )
+
+
+AI_ERRORS = {
+    **NOT_FOUND,
+    **GONE,
+    409: {"model": ErrorResponse, "description": "analysis_required: run the checks on the current version"},
+    429: {"model": ErrorResponse, "description": "ai_limit_reached: the daily AI limit is used up"},
+}
+
+
+@router.post(
+    "/datasets/{dataset_id}/rules/suggest",
+    response_model=RulesResult,
+    responses=AI_ERRORS,
+    summary="AI-suggested quality rules, checked against the table (runs nothing)",
+)
+def suggest_rules(dataset_id: uuid.UUID, request: Request, user: UserDep, db: DbDep, storage: StorageDep) -> RulesResult:
+    dataset = owned_dataset(db, user, dataset_id)
+    return ai_assist.suggest_rules(
+        db, storage, request.app.state.gateway, dataset, user.id,
+        getattr(request.state, "request_id", None), daily_limit=request.app.state.settings.ai_daily_limit,
+    )  # fmt: skip
+
+
+@router.post(
+    "/datasets/{dataset_id}/ask",
+    response_model=AskResult,
+    responses=AI_ERRORS,
+    summary="Ask a question about the data; the AI sees a masked summary, never the rows",
+)
+def ask(
+    dataset_id: uuid.UUID, body: AskRequest, request: Request, user: UserDep, db: DbDep, storage: StorageDep
+) -> AskResult:
+    dataset = owned_dataset(db, user, dataset_id)
+    return ai_assist.answer_question(
+        db, storage, request.app.state.gateway, dataset, user.id, body.question,
+        getattr(request.state, "request_id", None), daily_limit=request.app.state.settings.ai_daily_limit,
+    )  # fmt: skip

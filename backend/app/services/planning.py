@@ -28,6 +28,7 @@ from app.schemas.plan import PlanBlock, PlanResult
 from app.schemas.report import AnalysisReport
 from app.schemas.transforms import Step, StepPreview
 from app.services import ai_guardrails as guard
+from app.services.ai_quota import check_quota
 from app.services import recommendation_store as store
 from app.services.ai_recommendations import OPERATIONS, table_summary
 from app.services.datasets import current_version, ensure_available
@@ -116,10 +117,12 @@ def make_plan(
     user_id: uuid.UUID,
     request: str,
     request_id: str | None = None,
+    daily_limit: int = 0,
 ) -> PlanResult:
     ensure_available(db, storage, dataset)
     version = current_version(dataset)
     analysis = store.latest_analysis(dataset, version.number)
+    check_quota(db, user_id, daily_limit)
     report = AnalysisReport.model_validate(analysis.report)
     frame = storage.load(version.storage_key)
     now = datetime.now(timezone.utc)

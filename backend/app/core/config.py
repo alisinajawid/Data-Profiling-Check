@@ -85,9 +85,9 @@ class Settings(BaseSettings):
     # Free tiers change limits and models often: check the model names in each provider's
     # dashboard and override them here instead of changing code.
     groq_api_key: SecretStr | None = None
-    groq_model: str = "llama-3.3-70b-versatile"
+    groq_model: str = "openai/gpt-oss-120b"
     gemini_api_key: SecretStr | None = None
-    gemini_model: str = "gemini-2.0-flash"
+    gemini_model: str = "gemini-3.5-flash-lite"
     openrouter_api_key: SecretStr | None = None
     openrouter_model: str = "meta-llama/llama-3.3-70b-instruct:free"
     ollama_base_url: str = "http://localhost:11434/v1"  # a model running on your own computer
@@ -96,6 +96,8 @@ class Settings(BaseSettings):
     llm_max_attempts: int = Field(default=2, ge=1, le=5)  # per provider, before moving on
     llm_cooldown_s: float = Field(default=60, ge=0)  # a failed provider rests this long
     llm_max_tokens: int = Field(default=1024, ge=64)
+    # AI requests (suggestions, plans, rules, questions) per user per 24 hours; 0 = no limit (A9)
+    ai_daily_limit: int = Field(default=50, ge=0)
 
     @field_validator("cors_origins", "allowed_extensions", "llm_chain", mode="before")
     @classmethod

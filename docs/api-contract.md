@@ -362,6 +362,21 @@ URLs and long numbers masked. When no provider answers, the call still returns 2
 `steps` to `/preview`, then `/apply` with `recommendation_id`. A plan with one bad step is blocked
 as a whole. 409 `analysis_required` when the current version has no report.
 
+### Suggested rules and questions (A7)
+
+| Method and path | What it does |
+|---|---|
+| `POST /api/datasets/{id}/rules/suggest` | AI-suggested quality rules for the current version. Returns `status` (`ok` / `no_rules` / `unavailable`), `config` (an `AnalysisConfig` holding only the rules that fit the table), `reasons[]` (`rule`, `why`), `dropped[]` (`rule`, `reason`), `provider`, `model`. Runs no check: send `config` to `/analyze`. |
+| `POST /api/datasets/{id}/ask` | `{"question": "…"}` (1–500 characters). The AI answers from a masked summary of the table and its checks, never the rows. Returns `status` (`ok` / `unavailable`), `answer` (plain text), `provider`, `model`. |
+
+Both need a report of the current version (409 `analysis_required`).
+
+### Daily AI limit (A9)
+
+Every AI request (suggestions, plans, suggested rules, questions) counts towards `AI_DAILY_LIMIT`
+per user per 24 hours (default 50; 0 = no limit). Past it: 429 `ai_limit_reached`. A saved result
+returned again costs nothing.
+
 ### Export and recipes (A8)
 
 | Method and path | What it does |
