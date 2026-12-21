@@ -301,33 +301,68 @@ export default function CleanPanel({
     phase.kind === "previewed" && shown!.changes_anything && (!shown!.removes_data || approved);
   const issuesAfter = report?.summary.quality_issue_count;
 
+  const rows = dataset.versions.at(-1)?.row_count ?? 0;
   return (
-    <section className="flex flex-col gap-6">
-      <p className="text-sm text-muted">
-        Working on version {dataset.current_version} ({dataset.versions.at(-1)?.row_count.toLocaleString()} rows). Every
-        step makes a new version; the original upload never changes.
-      </p>
+    <section className="flex flex-col gap-5">
+      <div className="flex flex-wrap items-center gap-x-4 gap-y-2 rounded-lg border border-line bg-surface px-4 py-3 text-sm">
+        <span className="font-medium text-ink">
+          Version {dataset.current_version} · {rows.toLocaleString()} rows
+        </span>
+        {report && issuesAfter !== undefined && (
+          <span className={issuesAfter > 0 ? "text-fail" : "text-pass"}>
+            {issuesAfter} problem value(s)
+            {baseline !== undefined && issuesAfter < baseline && (
+              <span className="text-muted"> · {baseline - issuesAfter} fixed since you started</span>
+            )}
+          </span>
+        )}
+        {steps.length > 0 && <span className="text-muted">{steps.length} step(s) applied</span>}
+        <span className="ml-auto flex gap-4 text-xs">
+          <Link className={ui.link} href={`/app/datasets/${dataset.id}/quality`}>Checks</Link>
+          <Link className={ui.link} href={`/app/datasets/${dataset.id}/history`}>History</Link>
+          <Link className={ui.link} href={`/app/datasets/${dataset.id}/data`}>Rows</Link>
+        </span>
+      </div>
 
-      <div className="grid grid-cols-1 items-start gap-6 xl:grid-cols-[minmax(0,1fr)_minmax(0,1fr)]">
+      {error && (
+        <div className="rounded-md border border-fail/25 bg-fail-soft p-3 text-sm">
+          <p className="font-medium text-fail">{error.message}</p>
+          {error.code && <p className="mt-1 font-mono text-xs text-fail">{error.code}</p>}
+          {error.refresh && (
+            <button type="button" className="mt-2 text-xs underline" onClick={() => void loadSuggestions()}>
+              Refresh the suggestions
+            </button>
+          )}
+          {error.stale && (
+            <button type="button" className="mt-2 text-xs underline" onClick={() => void previewOnLatest()}>
+              Preview again on the current version
+            </button>
+          )}
+        </div>
+      )}
+      {phase.kind === "checking" && <p className="text-sm text-ink-2">Running the checks on the new version …</p>}
+
+      <PlanBox
+        busy={busy}
+        plan={plan}
+        onPlan={(result, text) =>
+          void previewPlanned(result.steps, {
+            ref: result.recommendation_id ? { id: result.recommendation_id } : undefined,
+            title: result.explanation || text,
+          })
+        }
+        extra={<RecipePicker busy={busy} onUse={(recipe) => void previewPlanned(recipe.steps, { title: `Recipe: ${recipe.name}` })} />}
+      />
+
+      <div className="grid grid-cols-1 items-start gap-6 lg:grid-cols-[minmax(0,1fr)_minmax(0,1fr)]">
         <div className="flex flex-col gap-4">
-          <PlanBox
-            busy={busy}
-            plan={plan}
-            onPlan={(result, text) =>
-              void previewPlanned(result.steps, {
-                ref: result.recommendation_id ? { id: result.recommendation_id } : undefined,
-                title: result.explanation || text,
-              })
-            }
-          />
-          <RecipePicker busy={busy} onUse={(recipe) => void previewPlanned(recipe.steps, { title: `Recipe: ${recipe.name}` })} />
           <div className="flex flex-wrap items-center justify-between gap-3">
             <div>
               <h2 className="text-[15px] font-semibold text-ink">Suggested fixes</h2>
               <p className="text-sm text-muted">From the checks of this version. You preview and approve each one.</p>
             </div>
             <button type="button" className={`${secondary} ${ui.small}`} disabled={busy || recsLoading || aiLoading} onClick={() => void loadSuggestions()}>
-              {recsLoading ? "Looking at the findings…" : recs === null ? "Suggest fixes" : "Refresh suggestions"}
+              {recsLoading ? "Looking at the findings…" : recs === null ? "Suggest fixes" : "Refresh"}
             </button>
           </div>
           {recs !== null && (
@@ -349,7 +384,7 @@ export default function CleanPanel({
           )}
         </div>
 
-        <div className="flex flex-col gap-4 xl:sticky xl:top-6">
+        <div className="flex flex-col gap-4 lg:sticky lg:top-6 lg:max-h-[calc(100vh-3rem)] lg:overflow-y-auto">
           {shown && (
             <div
               ref={previewBox}
@@ -394,6 +429,17 @@ export default function CleanPanel({
             </div>
           )}
           {!shown && (
+            <div className="flex flex-col items-center gap-1 rounded-lg border border-dashed border-line-strong bg-canvas px-6 py-8 text-center">
+              <p className="text-[15px] font-semibold text-ink">
+                {phase.kind === "previewing" ? "Preparing the preview…" : "Nothing to preview yet"}
+              </p>
+              <p className="max-w-sm text-sm text-muted">
+                Choose “Preview this fix”, make a plan above, or build a step below. You see every change here before
+                anything is applied.
+              </p>
+            </div>
+          )}
+          {!shown && (
             <details className="rounded-lg border border-line bg-surface p-4" open={recs !== null && recs.every((r) => r.decision !== "pending")}>
               <summary className="cursor-pointer text-[15px] font-semibold text-ink">Or build a step yourself</summary>
               <div className="mt-4">
@@ -409,56 +455,6 @@ export default function CleanPanel({
           )}
         </div>
       </div>
-
-      {phase.kind === "checking" && <p className="text-sm text-ink-2">Running the checks on the new version …</p>}
-
-      {error && (
-        <div className="rounded-md border border-fail/25 bg-fail-soft p-3 text-sm">
-          <p className="font-medium text-fail">{error.message}</p>
-          {error.code && <p className="mt-1 font-mono text-xs text-fail">{error.code}</p>}
-          {error.refresh && (
-            <button type="button" className="mt-2 text-xs underline" onClick={() => void loadSuggestions()}>
-              Refresh the suggestions
-            </button>
-          )}
-          {error.stale && (
-            <button type="button" className="mt-2 text-xs underline" onClick={() => void previewOnLatest()}>
-              Preview again on the current version
-            </button>
-          )}
-        </div>
-      )}
-
-      {report && (
-        <div className="flex flex-wrap items-center gap-x-3 gap-y-1 rounded-md border border-line bg-canvas px-4 py-3 text-sm">
-          <span className="text-ink">
-            Checks on version {dataset.current_version}:{" "}
-            <strong className="font-semibold">{issuesAfter} problem value(s)</strong>
-            {baseline !== undefined && issuesAfter !== undefined && (
-              <span className="text-muted">
-                {" "}
-                (was {baseline}
-                {issuesAfter < baseline ? `, ${baseline - issuesAfter} fixed` : ""})
-              </span>
-            )}
-          </span>
-          <Link className={ui.link} href={`/app/datasets/${dataset.id}/quality`}>
-            See the checks
-          </Link>
-        </div>
-      )}
-
-      <p className="text-sm text-muted">
-        {steps.length > 0 ? `${steps.length} step(s) applied so far. ` : ""}
-        <Link className={ui.link} href={`/app/datasets/${dataset.id}/history`}>
-          History
-        </Link>{" "}
-        lists every step;{" "}
-        <Link className={ui.link} href={`/app/datasets/${dataset.id}/data`}>
-          Data
-        </Link>{" "}
-        shows the rows of any version.
-      </p>
     </section>
   );
 }

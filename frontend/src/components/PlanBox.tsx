@@ -11,8 +11,10 @@ export default function PlanBox({
   busy,
   plan,
   onPlan,
+  extra,
 }: {
   busy: boolean;
+  extra?: React.ReactNode;
   plan: (text: string) => Promise<PlanResult>;
   onPlan: (result: PlanResult, text: string) => void;
 }) {
@@ -39,9 +41,12 @@ export default function PlanBox({
 
   return (
     <form onSubmit={(e) => void submit(e)} className={`${ui.panel} flex flex-col gap-2 p-4`}>
-      <label htmlFor="plan-request" className={ui.label}>
-        Say what you want to clean
-      </label>
+      <div className="flex flex-wrap items-baseline justify-between gap-2">
+        <label htmlFor="plan-request" className="text-[15px] font-semibold text-ink">
+          Say what you want to clean
+        </label>
+        <span className={ui.hint}>AI plan · checked by code · you approve</span>
+      </div>
       <textarea
         id="plan-request"
         className={ui.input}
@@ -60,6 +65,7 @@ export default function PlanBox({
         </span>
       </div>
       {message && <p className="text-sm text-fail">{message}</p>}
+      {extra}
     </form>
   );
 }

@@ -39,7 +39,7 @@ export default function AskBox({ datasetId }: { datasetId: string }) {
           className={`${ui.input} min-w-0 flex-1`}
           maxLength={500}
           value={question}
-          placeholder="Which column has the most problems?"
+          placeholder="Which column needs the most work?"
           onChange={(e) => setQuestion(e.target.value)}
         />
         <button type="submit" className={`${ui.primary} ${ui.small}`} disabled={loading || !question.trim()}>

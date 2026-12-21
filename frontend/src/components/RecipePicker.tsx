@@ -24,7 +24,8 @@ export default function RecipePicker({ busy, onUse }: { busy: boolean; onUse: (r
   if (recipes.length === 0) return null;
   const recipe = recipes.find((r) => r.id === chosen);
   return (
-    <div className="flex flex-wrap items-center gap-2">
+    <div className="flex flex-wrap items-center gap-2 border-t border-line pt-3">
+      <span className="text-sm text-ink-2">Or replay saved steps:</span>
       <select aria-label="Saved recipe" className={`${ui.input} max-w-xs`} value={chosen} onChange={(e) => setChosen(e.target.value)}>
         <option value="">Use a saved recipe…</option>
         {recipes.map((r) => (

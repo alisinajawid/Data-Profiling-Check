@@ -59,7 +59,6 @@ export default function OverviewPage() {
   return (
     <PageBody>
       <div className="flex flex-col gap-6">
-        {active && <AskBox datasetId={dataset.id} />}
         {outdated && (
           <Notice tone="warn">
             <span className="flex flex-wrap items-center justify-between gap-3">
@@ -115,6 +114,7 @@ export default function OverviewPage() {
                 </Link>
               )}
             </div>
+            {active && <AskBox datasetId={dataset.id} />}
           </aside>
         </div>
 

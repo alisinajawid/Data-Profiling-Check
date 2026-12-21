@@ -68,6 +68,7 @@ export default function DatasetsPage() {
             </Link>
           </div>
         )}
+        {items && items.length > 0 && <Summary items={items} />}
         {items && items.length > 0 && (
           <ul className={`${ui.panel} divide-y divide-line md:hidden`}>
             {items.map((dataset) => {
@@ -160,5 +161,31 @@ export default function DatasetsPage() {
         )}
       </PageBody>
     </>
+  );
+}
+
+/** Four numbers across all datasets, newest report of each. */
+function Summary({ items }: { items: Dataset[] }) {
+  const checked = items.filter((d) => d.analyses.length > 0);
+  const open = checked.reduce((n, d) => n + d.analyses[0].quality_issue_count, 0);
+  const fixed = checked.reduce((n, d) => {
+    const trend = issueTrend(d);
+    return n + Math.max(0, (trend[0] ?? 0) - (trend.at(-1) ?? 0));
+  }, 0);
+  const tiles: [string, string, string?][] = [
+    ["Datasets", items.length.toLocaleString()],
+    ["Checked", `${checked.length.toLocaleString()} of ${items.length.toLocaleString()}`],
+    ["Problem values open", open.toLocaleString(), open ? "text-fail" : "text-pass"],
+    ["Fixed by cleaning", fixed.toLocaleString(), fixed ? "text-pass" : undefined],
+  ];
+  return (
+    <dl className="mb-6 grid grid-cols-2 gap-3 lg:grid-cols-4">
+      {tiles.map(([label, value, tone]) => (
+        <div key={label} className={`${ui.panel} px-4 py-3`}>
+          <dt className="text-xs text-muted">{label}</dt>
+          <dd className={`tabular mt-1 text-xl font-semibold ${tone ?? "text-ink"}`}>{value}</dd>
+        </div>
+      ))}
+    </dl>
   );
 }
