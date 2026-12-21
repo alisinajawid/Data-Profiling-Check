@@ -200,7 +200,13 @@ def e2(models: list[str], pause_s: float = 3.0) -> list[dict]:
 
         for model in models:
             gateways: dict[str, LLMGateway] = {}
+            limited = 0  # cases in a row still rate limited after retries
             for case in cases("e2"):
+                if limited >= 3:  # the provider's quota is used up: stop instead of waiting for hours
+                    rows.append({"model": model, "model_name": "", "prompt_version": PLAN.version, "case": case["id"],
+                                 "schema_valid": "no", "executable": "no", "matches_reference": "no", "latency_ms": "",
+                                 "prompt_tokens": "", "completion_tokens": "", "error": "skipped_quota"})  # fmt: skip
+                    continue
                 report, frame = prepared[case["fixture"]]
                 gateway = (
                     gateway_for(model, case)
@@ -221,7 +227,9 @@ def e2(models: list[str], pause_s: float = 3.0) -> list[dict]:
                 result, kinds = planned(gateway, variables, model in ("reference", "fake"), pause_s)
                 if result is None:
                     row["error"] = ",".join(dict.fromkeys(kinds))
+                    limited = limited + 1 if set(kinds) <= INFRA else 0
                     continue
+                limited = 0
                 steps = result.data.steps  # type: ignore[attr-defined]
                 row.update(
                     model_name=result.model,
@@ -238,6 +246,7 @@ def e2(models: list[str], pause_s: float = 3.0) -> list[dict]:
                     row["executable"] = "yes"
                 if parsed == canonical(case["reference"]):
                     row["matches_reference"] = "yes"
+            write("e2", rows)  # after each model, so a stopped run keeps what it has
     return rows
 
 
@@ -394,7 +403,7 @@ def show(name: str, rows: list[dict]) -> None:
             mine = [r for r in rows if r["model"] == model]
             share = {k: f"{100 * sum(r[k] == 'yes' for r in mine) / len(mine):.0f}%"
                      for k in ("schema_valid", "executable", "matches_reference")}  # fmt: skip
-            infra = sum(bool(set(r["error"].split(",")) & INFRA) for r in mine)
+            infra = sum(bool(set(r["error"].split(",")) & (INFRA | {"skipped_quota"})) for r in mine)
             print(f"{model}: {len(mine)} cases, " + ", ".join(f"{k} {v}" for k, v in share.items())
                   + (f" ({infra} still rate limited after retries)" if infra else ""))  # fmt: skip
     elif name == "e3":
