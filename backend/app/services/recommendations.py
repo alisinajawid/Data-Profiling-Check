@@ -591,7 +591,7 @@ def rule_wrong_type(check: CheckResult, ctx: Context) -> Draft | None:
     return Draft(
         rule_id="wrong_type",
         kind="fix",
-        title=f"Fix {plural(n, 'value')} that do not fit {column}",
+        title=f"Fix {plural(n, 'value')} that {verb(n, 'does', 'do')} not fit {column}",
         explanation=explanation + ": " + "; ".join(notes) + ".",
         risks=risks,
         finding=ref,

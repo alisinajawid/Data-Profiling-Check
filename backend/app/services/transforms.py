@@ -308,7 +308,8 @@ def convert_type(frame: pd.DataFrame, step: ConvertType) -> Outcome:
             column, frame[column][present & ~is_true & ~is_false], lambda _: "not true/false, yes/no or 1/0"
         )
         what = "true or false (from true/false, yes/no, y/n, 1/0)"
-    kept = f" {plural(problems.count, 'value')} that do not fit stay unchanged." if problems.count else ""
+    fits = "does not fit stays" if problems.count == 1 else "do not fit stay"
+    kept = f" {plural(problems.count, 'value')} that {fits} unchanged." if problems.count else ""
     return Outcome(frame=out, summary=f"Writes {column} as {what}.{kept}", problems=problems)
 
 

@@ -658,3 +658,13 @@ def test_marked_empty_cells_are_not_marked_a_second_time() -> None:
     check = failed("completeness.required", "q", "q is required", [Evidence(row_number=2, column="q", reason="empty")])
     built = rules.build(report_for(frame, [check]), frame)
     assert [(b.kind, b.steps) for b in built if b.rule_id == "missing_required"] == [("review", [])]
+
+
+def test_a_single_wrong_value_reads_as_singular(client: TestClient) -> None:
+    csv = "id,joined\n" + "".join(f"{i},2026-01-{i:02d}\n" for i in range(1, 20)) + "20,unknown\n"
+    files = {"file": ("joined.csv", csv.encode())}
+    dataset = client.post("/api/datasets", files=files, headers=auth(ALICE)).json()
+    client.post(f"/api/datasets/{dataset['id']}/analyze", headers=auth(ALICE))
+    items = client.post(f"/api/datasets/{dataset['id']}/recommendations", headers=auth(ALICE)).json()["items"]
+    titles = [item["title"] for item in items if item["rule_id"] == "wrong_type"]
+    assert titles == ["Fix 1 value that does not fit joined"]
