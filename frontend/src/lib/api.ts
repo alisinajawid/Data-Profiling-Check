@@ -294,8 +294,8 @@ export function planRequest(datasetId: string, text: string): Promise<ApiResult<
 // ---------- export and recipes (A8) ----------
 
 /** Fetch a version with the sign-in token, then hand it to the browser as a file. */
-export async function downloadDataset(datasetId: string, format: "csv" | "xlsx"): Promise<void> {
-  const response = await fetch(`${API_BASE_URL}/datasets/${datasetId}/export?format=${format}`, {
+export async function downloadDataset(datasetId: string, format: "csv" | "xlsx", version: number): Promise<void> {
+  const response = await fetch(`${API_BASE_URL}/datasets/${datasetId}/export?format=${format}&version=${version}`, {
     headers: await authHeader(),
   });
   if (!response.ok) {

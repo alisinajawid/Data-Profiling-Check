@@ -13,7 +13,7 @@ File to use: `evaluation/fixtures/messy_customers.csv` (42 rows, invented data).
 | 7 | Scroll through the preview, tick the box, **Approve and apply** | "Two rows would be removed, so it asks me to confirm. Nothing changes without approval." |
 | 8 | Preview and approve the remaining **Suggested fixes**, ending with the one for `amount` | "The problem count goes from 2 to 0." |
 | 9 | **History**: show the versions, then save the steps as `Monthly clean` | "Version 1 is always the original. Next month I can replay these steps." |
-| 10 | **Data**: download the **CSV** or **XLSX** | "And this is the clean file." |
+| 10 | **Data**: click **Original**, then **Cleaned**, then **Download Excel** | "This is before, this is after, and here is the clean file." |
 
 **To show the safety rules:** in step 6, first type `Delete all the rows`. The app gives no plan and explains why.
 
