@@ -5,11 +5,12 @@ import { useEffect, useState } from "react";
 
 import Sparkline from "@/components/charts/Sparkline";
 import PageHeader, { Notice, PageBody } from "@/components/ui/PageHeader";
+import Stat from "@/components/ui/Stat";
 import { ApiError, listDatasets } from "@/lib/api";
 import { onDatasetsChanged } from "@/lib/events";
 import { formatShort } from "@/lib/format";
 import type { Dataset } from "@/lib/types";
-import { ui } from "@/lib/ui";
+import { plural, ui } from "@/lib/ui";
 
 /** Problem values of the newest report of each version, oldest version first. */
 function issueTrend(dataset: Dataset): number[] {
@@ -38,7 +39,7 @@ export default function DatasetsPage() {
     <>
       <PageHeader
         title="Datasets"
-        description="Every file you upload, with its newest check. Working copies are kept for 24 hours; reports stay."
+        description="Open a file to see its problems and clean it. Files are kept for 24 hours; the reports stay."
         actions={
           <Link href="/app/upload" className={ui.primary}>
             Upload a file
@@ -58,8 +59,8 @@ export default function DatasetsPage() {
         )}
         {items === null && !error && <p className="text-sm text-muted">Loading…</p>}
         {items?.length === 0 && (
-          <div className="flex max-w-lg flex-col items-start gap-3 rounded-lg border border-dashed border-line-strong p-8">
-            <h2 className="text-[15px] font-semibold">No datasets yet</h2>
+          <div className="mx-auto flex max-w-lg flex-col items-center gap-3 rounded-lg border border-dashed border-line-strong bg-surface px-8 py-14 text-center">
+            <h2 className="text-lg font-semibold">No files yet</h2>
             <p className="text-sm text-muted">
               Upload a CSV or Excel file. You will see which cells have problems and get suggested fixes to approve.
             </p>
@@ -70,98 +71,66 @@ export default function DatasetsPage() {
         )}
         {items && items.length > 0 && <Summary items={items} />}
         {items && items.length > 0 && (
-          <ul className={`${ui.panel} divide-y divide-line md:hidden`}>
-            {items.map((dataset) => {
-              const latest = dataset.analyses[0];
-              const version = dataset.versions.find((v) => v.number === dataset.current_version);
-              return (
-                <li key={dataset.id}>
-                  <Link href={`/app/datasets/${dataset.id}`} className="flex flex-col gap-1 px-4 py-3 active:bg-canvas">
-                    <span className="truncate font-mono text-[13px] font-medium text-ink">{dataset.file_name}</span>
-                    <span className="tabular text-xs text-muted">
-                      {version && `${version.row_count.toLocaleString()} × ${version.column_count} · `}version {dataset.current_version}
-                      {dataset.status !== "active" && ` · ${dataset.status}`}
-                    </span>
-                    {latest ? (
-                      <span className="text-xs">
-                        <span className={latest.quality_issue_count ? "text-fail" : "text-pass"}>
-                          {latest.quality_issue_count} problem value(s)
-                        </span>
-                        <span className={latest.anomaly_flag_count ? "text-warn" : "text-muted"}> · {latest.anomaly_flag_count} unusual</span>
-                      </span>
-                    ) : (
-                      <span className="text-xs text-muted">not checked</span>
-                    )}
-                  </Link>
-                </li>
-              );
-            })}
+          <ul className={`${ui.panel} divide-y divide-line`}>
+            {items.map((dataset) => (
+              <DatasetRow key={dataset.id} dataset={dataset} />
+            ))}
           </ul>
-        )}
-        {items && items.length > 0 && (
-          <div className={`${ui.panel} hidden overflow-x-auto md:block`}>
-            <table className="w-full min-w-[760px] text-left text-sm">
-              <thead className="border-b border-line text-xs whitespace-nowrap text-muted">
-                <tr>
-                  <th className="px-4 py-2.5 font-medium">File</th>
-                  <th className="px-4 py-2.5 text-right font-medium">Rows × columns</th>
-                  <th className="px-4 py-2.5 text-right font-medium">Version</th>
-                  <th className="px-4 py-2.5 font-medium">Problem values</th>
-                  <th className="px-4 py-2.5 text-right font-medium">Unusual</th>
-                  <th className="px-4 py-2.5 font-medium">Working copy</th>
-                  <th className="px-4 py-2.5 font-medium">Uploaded</th>
-                </tr>
-              </thead>
-              <tbody className="divide-y divide-line">
-                {items.map((dataset) => {
-                  const latest = dataset.analyses[0];
-                  const version = dataset.versions.find((v) => v.number === dataset.current_version);
-                  const trend = issueTrend(dataset);
-                  const href = `/app/datasets/${dataset.id}`;
-                  return (
-                    <tr key={dataset.id} className="group hover:bg-canvas">
-                      <td className="px-4 py-3">
-                        <Link href={href} title={dataset.file_name} className="block max-w-[20rem] truncate font-mono text-[13px] font-medium text-ink group-hover:text-accent">
-                          {dataset.file_name}
-                        </Link>
-                      </td>
-                      <td className="tabular px-4 py-3 text-right whitespace-nowrap text-ink-2">
-                        {version ? `${version.row_count.toLocaleString()} × ${version.column_count}` : "—"}
-                      </td>
-                      <td className="tabular px-4 py-3 text-right text-ink-2">{dataset.current_version}</td>
-                      <td className="px-4 py-3">
-                        {latest ? (
-                          <span className="flex items-center gap-3">
-                            <span className={`tabular w-8 font-medium ${latest.quality_issue_count ? "text-fail" : "text-pass"}`}>
-                              {latest.quality_issue_count}
-                            </span>
-                            <Sparkline values={trend} label={`Problem values by version: ${trend.join(", ")}`} />
-                          </span>
-                        ) : (
-                          <span className="text-muted">not checked</span>
-                        )}
-                      </td>
-                      <td className={`tabular px-4 py-3 text-right ${latest?.anomaly_flag_count ? "text-warn" : "text-ink-2"}`}>
-                        {latest ? latest.anomaly_flag_count : "—"}
-                      </td>
-                      <td className="px-4 py-3 text-ink-2">
-                        {dataset.status === "active" ? (
-                          <span className="text-xs whitespace-nowrap">until {formatShort(dataset.expires_at)}</span>
-                        ) : (
-                          <span className="text-xs text-muted">{dataset.status}</span>
-                        )}
-                      </td>
-                      <td className="px-4 py-3 text-xs whitespace-nowrap text-muted">{formatShort(dataset.created_at)}</td>
-                    </tr>
-                  );
-                })}
-              </tbody>
-            </table>
-          </div>
         )}
       </PageBody>
     </>
   );
+}
+
+/** One file: what it is, what the newest check found, and how long the file is kept. */
+function DatasetRow({ dataset }: { dataset: Dataset }) {
+  const latest = dataset.analyses[0];
+  const version = dataset.versions.find((v) => v.number === dataset.current_version);
+  const trend = issueTrend(dataset);
+  const active = dataset.status === "active";
+  return (
+    <li>
+      <Link
+        href={`/app/datasets/${dataset.id}`}
+        className="group grid grid-cols-1 items-center gap-x-6 gap-y-2 px-5 py-4 transition-colors hover:bg-canvas md:grid-cols-[minmax(0,1fr)_5rem_15rem_11rem_1rem]"
+      >
+        <span className="min-w-0">
+          <span className="block truncate font-mono text-sm font-medium text-ink group-hover:text-accent" title={dataset.file_name}>
+            {dataset.file_name}
+          </span>
+          <span className="tabular mt-0.5 block text-sm text-muted">
+            {version && `${plural(version.row_count, "row")} × ${plural(version.column_count, "column")}`}
+            {dataset.current_version > 1 && ` · ${plural(dataset.current_version - 1, "step")} applied`}
+          </span>
+        </span>
+        <span className="hidden md:block">{trend.length > 1 && <Sparkline values={trend} label={`Failing values by version: ${trend.join(", ")}`} />}</span>
+        <span className="flex flex-wrap gap-1.5">
+          {!latest && <Pill cls="bg-canvas text-muted">Not checked yet</Pill>}
+          {latest &&
+            (latest.quality_issue_count ? (
+              <Pill cls="bg-fail-soft text-fail">{plural(latest.quality_issue_count, "failing value")}</Pill>
+            ) : (
+              <Pill cls="bg-pass-soft text-pass">Checks passed</Pill>
+            ))}
+          {!!latest?.anomaly_flag_count && <Pill cls="bg-warn-soft text-warn">{latest.anomaly_flag_count} unusual</Pill>}
+        </span>
+        <span className="tabular text-[13px] text-muted">
+          <span className="md:block">Uploaded {formatShort(dataset.created_at)}</span>
+          <span className="md:hidden"> · </span>
+          <span className={`md:block ${active ? "" : "text-warn"}`}>
+            {active ? `Kept until ${formatShort(dataset.expires_at)}` : `File ${dataset.status}, report kept`}
+          </span>
+        </span>
+        <span aria-hidden className="hidden text-lg text-faint group-hover:text-accent md:block">
+          ›
+        </span>
+      </Link>
+    </li>
+  );
+}
+
+function Pill({ cls, children }: { cls: string; children: React.ReactNode }) {
+  return <span className={`tabular rounded-full px-2.5 py-0.5 text-[13px] font-medium whitespace-nowrap ${cls}`}>{children}</span>;
 }
 
 /** Four numbers across all datasets, newest report of each. */
@@ -172,20 +141,12 @@ function Summary({ items }: { items: Dataset[] }) {
     const trend = issueTrend(d);
     return n + Math.max(0, (trend[0] ?? 0) - (trend.at(-1) ?? 0));
   }, 0);
-  const tiles: [string, string, string?][] = [
-    ["Datasets", items.length.toLocaleString()],
-    ["Checked", `${checked.length.toLocaleString()} of ${items.length.toLocaleString()}`],
-    ["Problem values open", open.toLocaleString(), open ? "text-fail" : "text-pass"],
-    ["Fixed by cleaning", fixed.toLocaleString(), fixed ? "text-pass" : undefined],
-  ];
   return (
-    <dl className="mb-6 grid grid-cols-2 gap-3 lg:grid-cols-4">
-      {tiles.map(([label, value, tone]) => (
-        <div key={label} className={`${ui.panel} px-4 py-3`}>
-          <dt className="text-xs text-muted">{label}</dt>
-          <dd className={`tabular mt-1 text-xl font-semibold ${tone ?? "text-ink"}`}>{value}</dd>
-        </div>
-      ))}
-    </dl>
+    <div className="mb-6 grid grid-cols-2 gap-3 lg:grid-cols-4">
+      <Stat label="Files" value={items.length.toLocaleString()} />
+      <Stat label="Checked" value={`${checked.length.toLocaleString()} of ${items.length.toLocaleString()}`} />
+      <Stat label="Failing values left" value={open.toLocaleString()} tone={open ? "fail" : "pass"} />
+      <Stat label="Fixed by cleaning" value={fixed.toLocaleString()} tone={fixed ? "pass" : "neutral"} />
+    </div>
   );
 }

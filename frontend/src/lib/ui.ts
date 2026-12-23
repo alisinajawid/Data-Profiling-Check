@@ -17,6 +17,12 @@ export const ui = {
   hint: "text-xs text-muted",
 } as const;
 
+/** "%Y-%m-%d" in a rule reads as "YYYY-MM-DD". */
+export function plainFormat(text: string): string {
+  const names: Record<string, string> = { "%Y": "YYYY", "%y": "YY", "%m": "MM", "%d": "DD", "%H": "hh", "%M": "mm", "%S": "ss" };
+  return text.replace(/%[YymdHMS]/g, (code) => names[code]);
+}
+
 export function plural(count: number, one: string, many = `${one}s`): string {
   return `${count.toLocaleString()} ${count === 1 ? one : many}`;
 }

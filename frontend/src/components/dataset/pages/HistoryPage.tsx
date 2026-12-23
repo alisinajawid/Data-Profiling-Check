@@ -9,7 +9,7 @@ import { PageBody, Section } from "@/components/ui/PageHeader";
 import { getDatasetHistory } from "@/lib/api";
 import { formatDateTime } from "@/lib/format";
 import type { AppliedStep } from "@/lib/types";
-import { ui } from "@/lib/ui";
+import { plural, ui } from "@/lib/ui";
 
 export default function HistoryPage() {
   const { dataset } = useDataset();
@@ -34,44 +34,68 @@ export default function HistoryPage() {
 
   return (
     <PageBody>
-      <div className="grid grid-cols-1 items-start gap-8 lg:grid-cols-[minmax(0,1fr)_320px]">
-        <Section title="Versions" description="Each applied step made a new version. Version 1 is the file as uploaded.">
-          <ol className="relative flex flex-col gap-0 border-l border-line pl-6">
+      <div className="grid grid-cols-1 items-start gap-6 lg:grid-cols-[minmax(0,1fr)_340px]">
+        <Section title="Every step, newest first" description="Each step you approved made a new version. Nothing is overwritten.">
+          <ol className={`${ui.panel} divide-y divide-line`}>
             {[...dataset.versions].reverse().map((version) => {
               const step = steps?.find((s) => s.to_version === version.number);
               const current = version.number === dataset.current_version;
+              const left = issues.get(version.number);
               return (
-                <li key={version.number} className="relative pb-6 last:pb-0">
+                <li key={version.number} className="flex gap-4 px-5 py-4">
                   <span
-                    className={`absolute top-1 -left-[29px] h-2.5 w-2.5 rounded-full ring-4 ring-surface ${current ? "bg-accent" : "bg-line-strong"}`}
-                    aria-hidden
-                  />
-                  <div className="flex flex-wrap items-baseline gap-x-2">
-                    <span className="font-medium text-ink">Version {version.number}</span>
-                    {current && <span className="rounded bg-accent-soft px-1.5 text-xs text-accent">current</span>}
-                    <span className="text-xs text-muted">{formatDateTime(version.created_at)}</span>
+                    className={`tabular mt-0.5 flex h-8 w-8 shrink-0 items-center justify-center rounded-full text-sm font-semibold ${
+                      current ? "bg-accent text-white" : "bg-canvas text-muted"
+                    }`}
+                    title={`Version ${version.number}`}
+                  >
+                    {version.number}
+                  </span>
+                  <div className="flex min-w-0 flex-1 flex-col gap-x-4 gap-y-1 sm:flex-row sm:justify-between">
+                  <div className="min-w-0">
+                    <p className="text-[15px] font-medium break-words text-ink">
+                      {version.number === 1 ? "Original file uploaded" : (step?.summary ?? version.created_by.replaceAll("_", " "))}
+                    </p>
+                    <p className="tabular mt-1 flex flex-wrap items-center gap-x-2 gap-y-1 text-sm text-muted">
+                      {current && <span className="rounded bg-accent-soft px-1.5 text-xs leading-5 font-medium text-accent">current</span>}
+                      {[
+                        step && step.cells_changed > 0 && `${plural(step.cells_changed, "cell")} changed`,
+                        step && step.rows_before !== step.rows_after && `${plural(step.rows_before - step.rows_after, "row")} removed`,
+                        `${plural(version.row_count, "row")} × ${plural(version.column_count, "column")}`,
+                        step?.recommendation_id && (step.source === "ai" ? "suggested by AI" : "suggested fix"),
+                        formatDateTime(version.created_at),
+                      ]
+                        .filter(Boolean)
+                        .join(" · ")}
+                    </p>
                   </div>
-                  <p className="mt-1 text-sm text-ink-2">
-                    {version.number === 1 ? "Uploaded" : (step?.summary ?? version.created_by)}
-                  </p>
-                  <p className="tabular mt-0.5 text-xs text-muted">
-                    {version.row_count.toLocaleString()} rows × {version.column_count} columns
-                    {step && ` · ${step.cells_changed.toLocaleString()} cell(s) changed`}
-                    {step && step.rows_before !== step.rows_after && ` · ${step.rows_before - step.rows_after} row(s) removed`}
-                    {step?.recommendation_id && (step.source === "ai" ? " · from an AI suggestion" : " · from a suggestion")}
-                    {issues.has(version.number) && ` · ${issues.get(version.number)} problem value(s) found`}
-                  </p>
+                  {left !== undefined && (
+                    <span className={`tabular shrink-0 text-sm font-medium ${left ? "text-fail" : "text-pass"}`}>
+                      {left ? plural(left, "problem") : "No problems"}
+                    </span>
+                  )}
+                  </div>
                 </li>
               );
             })}
           </ol>
-          {!!steps?.length && <SaveRecipe datasetId={dataset.id} />}
         </Section>
 
-        <aside className={`${ui.panel} flex flex-col gap-4 p-5`}>
-          <h2 className="text-[15px] font-semibold">Problem values per version</h2>
-          <BarList items={chart} limit={20} tone="fail" empty="No version has been checked yet." />
-          <p className="text-xs text-muted">From the newest report of each version that was checked.</p>
+        <aside className="flex flex-col gap-6">
+          {!!steps?.length && (
+            <section className={`${ui.panel} p-5`}>
+              <h2 className="text-lg font-semibold">Use these steps again</h2>
+              <p className="mt-1 text-sm text-muted">
+                Save them as a recipe. Next time you upload a file like this one, replay it from the Clean tab.
+              </p>
+              <SaveRecipe datasetId={dataset.id} />
+            </section>
+          )}
+          <section className={`${ui.panel} flex flex-col gap-4 p-5`}>
+            <h2 className="text-lg font-semibold">Failing values per version</h2>
+            <BarList items={chart} limit={20} tone="fail" empty="No version has been checked yet." />
+            <p className="text-[13px] text-muted">Only versions that were checked are shown.</p>
+          </section>
         </aside>
       </div>
     </PageBody>

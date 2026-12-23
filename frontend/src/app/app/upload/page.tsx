@@ -23,7 +23,7 @@ export default function UploadPage() {
         <div className="grid grid-cols-1 items-start gap-8 lg:grid-cols-[minmax(0,640px)_minmax(0,1fr)]">
           <UploadForm />
           <aside className="flex flex-col gap-4 rounded-lg border border-line bg-surface p-5">
-            <h2 className="text-[15px] font-semibold text-ink">What happens next</h2>
+            <h2 className="text-lg font-semibold text-ink">What happens next</h2>
             <ol className="flex flex-col gap-3 text-sm">
               {STEPS.map(([title, text], i) => (
                 <li key={title} className="flex gap-3">
@@ -37,7 +37,7 @@ export default function UploadPage() {
                 </li>
               ))}
             </ol>
-            <p className="border-t border-line pt-3 text-xs text-muted">
+            <p className="border-t border-line pt-3 text-[13px] text-muted">
               The file itself never goes to an AI provider: only column names, counts and masked examples do.
             </p>
           </aside>

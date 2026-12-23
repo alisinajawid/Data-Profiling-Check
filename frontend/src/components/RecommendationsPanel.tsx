@@ -4,6 +4,7 @@ import { useState } from "react";
 
 import type { Recommendation } from "@/lib/types";
 import StatusBadge from "@/components/ui/StatusBadge";
+import { plainFormat, plural, ui } from "@/lib/ui";
 
 function RowList({ rec }: { rec: Recommendation }) {
   const { rows, count } = rec.finding;
@@ -45,102 +46,89 @@ export default function RecommendationsPanel({
   }
 
   const card = (rec: Recommendation) => {
-          const expanded = open === rec.id;
-          return (
-            <li
-              key={rec.id}
-              className="flex flex-col gap-2 rounded-lg border border-line bg-surface p-4"
-              data-testid={`recommendation-${rec.source === "ai" ? "ai-" : ""}${rec.rule_id}`}
+    const expanded = open === rec.id;
+    return (
+      <li
+        key={rec.id}
+        className={`${ui.panel} flex flex-col gap-3 p-5`}
+        data-testid={`recommendation-${rec.source === "ai" ? "ai-" : ""}${rec.rule_id}`}
+      >
+        <div className="flex flex-wrap items-center gap-2">
+          {rec.kind !== "fix" && <StatusBadge status="review" />}
+          {rec.source === "ai" && (
+            <span
+              className="inline-flex shrink-0 items-center rounded border border-accent/30 px-1.5 py-0.5 text-xs font-medium text-accent"
+              title={rec.ai ? `Written by ${rec.ai.model}, prompt ${rec.ai.prompt} v${rec.ai.prompt_version}` : undefined}
             >
-              <div className="flex flex-wrap items-center gap-2">
-                <StatusBadge status={rec.kind === "fix" ? "fix" : "review"} />
-                {rec.source === "ai" && (
-                  <span
-                    className="inline-flex shrink-0 items-center rounded border border-accent/30 px-1.5 py-0.5 text-xs font-medium text-accent"
-                    title={rec.ai ? `Written by ${rec.ai.model}, prompt ${rec.ai.prompt} v${rec.ai.prompt_version}` : undefined}
-                  >
-                    AI
-                  </span>
-                )}
-                <h4 className="text-sm font-medium text-ink">{rec.title}</h4>
-              </div>
-              <p className="text-sm text-ink-2">{rec.explanation}</p>
-              <p className="text-xs text-muted">
-                <RowList rec={rec} />
-                {rec.finding.kind === "data_scan" && " · found by scanning the data"}
-                {rec.source === "ai" && rec.ai && ` · written by ${rec.ai.model}, checked against your data`}
-              </p>
+              AI
+            </span>
+          )}
+          <h4 className="text-[15px] font-semibold text-ink">{plainFormat(rec.title)}</h4>
+          {rec.rows_removed > 0 && (
+            <span className="rounded bg-warn-soft px-1.5 py-0.5 text-xs font-medium text-warn">
+              removes {plural(rec.rows_removed, "row")}
+            </span>
+          )}
+        </div>
+        <p className="text-sm leading-relaxed text-ink-2">{plainFormat(rec.explanation)}</p>
 
+        <div className="flex flex-wrap items-center gap-2">
+          {rec.kind === "fix" && (
+            <button type="button" disabled={busy} onClick={() => onPreview(rec)} className={ui.primary}>
+              Preview this fix
+            </button>
+          )}
+          <button type="button" disabled={busy} onClick={() => onDismiss(rec)} className={ui.ghost}>
+            Dismiss
+          </button>
+          <button type="button" onClick={() => setOpen(expanded ? null : rec.id)} className={`${ui.ghost} sm:ml-auto`} aria-expanded={expanded}>
+            {expanded ? "Hide details" : "Details and risks"}
+          </button>
+        </div>
+
+        {rec.alternatives.length > 0 && (
+          <div className="flex flex-wrap items-center gap-x-4 gap-y-1 text-sm">
+            <span className="text-muted">Or instead:</span>
+            {rec.alternatives.map((alt, index) => (
               <button
+                key={alt.label}
                 type="button"
-                onClick={() => setOpen(expanded ? null : rec.id)}
-                className="self-start text-xs text-ink-2 underline underline-offset-2"
-                aria-expanded={expanded}
+                title={alt.description}
+                disabled={busy}
+                onClick={() => onPreview(rec, index)}
+                className={`${ui.link} text-left disabled:opacity-40`}
               >
-                {expanded ? "Hide risks and details" : `Risks and details (${rec.risks.length})`}
+                {alt.label}
               </button>
-              {expanded && (
-                <div className="flex flex-col gap-2 text-xs text-ink-2">
-                  <ul className="list-disc pl-5">
-                    {rec.risks.map((risk) => (
-                      <li key={risk}>{risk}</li>
-                    ))}
-                  </ul>
-                  {rec.finding.examples.length > 0 && (
-                    <ul className="font-mono">
-                      {rec.finding.examples.map((example) => (
-                        <li key={example}>{example}</li>
-                      ))}
-                    </ul>
-                  )}
-                </div>
-              )}
+            ))}
+          </div>
+        )}
 
-              <div className="flex flex-wrap items-center gap-3">
-                {rec.kind === "fix" && (
-                  <button
-                    type="button"
-                    disabled={busy}
-                    onClick={() => onPreview(rec)}
-                    className="rounded-md bg-accent px-3 py-1 text-xs font-medium text-white hover:bg-accent-hover disabled:opacity-40"
-                  >
-                    Preview this fix
-                  </button>
-                )}
-                <button
-                  type="button"
-                  disabled={busy}
-                  onClick={() => onDismiss(rec)}
-                  className="rounded-md border border-line-strong px-3 py-1 text-xs text-ink-2 hover:bg-canvas disabled:opacity-40"
-                >
-                  Dismiss
-                </button>
-                {rec.rows_removed > 0 && (
-                  <span className="text-xs text-warn">
-                    removes {rec.rows_removed.toLocaleString()} row(s)
-                  </span>
-                )}
-              </div>
-
-              {rec.alternatives.length > 0 && (
-                <div className="flex flex-wrap items-center gap-x-3 gap-y-1 text-xs text-ink-2">
-                  <span>Or:</span>
-                  {rec.alternatives.map((alt, index) => (
-                    <button
-                      key={alt.label}
-                      type="button"
-                      title={alt.description}
-                      disabled={busy}
-                      onClick={() => onPreview(rec, index)}
-                      className="underline underline-offset-2 hover:text-ink disabled:opacity-40"
-                    >
-                      {alt.label}
-                    </button>
-                  ))}
-                </div>
-              )}
-            </li>
-          );
+        {expanded && (
+          <div className="flex flex-col gap-2 rounded-md bg-canvas px-4 py-3 text-sm text-ink-2">
+            <p className="text-muted">
+              <RowList rec={rec} />
+              {rec.finding.kind === "data_scan" && " · found by scanning the data"}
+              {rec.source === "ai" && rec.ai && ` · written by ${rec.ai.model}, checked against your data`}
+            </p>
+            {rec.risks.length > 0 && (
+              <ul className="list-disc pl-5">
+                {rec.risks.map((risk) => (
+                  <li key={risk}>{risk}</li>
+                ))}
+              </ul>
+            )}
+            {rec.finding.examples.length > 0 && (
+              <ul className="font-mono text-[13px] break-words">
+                {rec.finding.examples.map((example) => (
+                  <li key={example}>{example}</li>
+                ))}
+              </ul>
+            )}
+          </div>
+        )}
+      </li>
+    );
   };
 
   // When the AI wrote a suggestion for a finding, the rule-based one for the same finding is
@@ -167,7 +155,7 @@ export default function RecommendationsPanel({
       {reviews.length > 0 && (
         <details className="group flex flex-col gap-3" open={reviews.length <= 3}>
           <summary className="cursor-pointer text-sm font-medium text-ink">
-            To review ({reviews.length}): a person who knows the data should look at these
+            For you to check by hand ({reviews.length})
           </summary>
           <ul className="mt-3 flex flex-col gap-3">{reviews.map(card)}</ul>
         </details>
@@ -184,7 +172,7 @@ export default function RecommendationsPanel({
         <p className="text-sm text-ink-2">All suggestions for this version are done.</p>
       )}
       {closed.length > 0 && (
-        <p className="text-xs text-muted">
+        <p className="text-sm text-muted">
           {closed.filter((i) => i.decision === "accepted").length} applied ·{" "}
           {closed.filter((i) => i.decision === "rejected").length} dismissed
         </p>

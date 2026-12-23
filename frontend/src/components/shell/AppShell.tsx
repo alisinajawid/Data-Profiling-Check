@@ -31,7 +31,7 @@ export default function AppShell({ children }: { children: React.ReactNode }) {
   const email = session?.user.email;
   return (
     <div className="min-h-screen lg:grid lg:grid-cols-[232px_1fr]">
-      <aside className="sticky top-0 hidden h-screen border-r border-line bg-canvas lg:block">
+      <aside className="sticky top-0 hidden h-screen border-r border-line bg-surface lg:block">
         <Sidebar email={email} devMode={devMode} />
       </aside>
 
@@ -49,7 +49,7 @@ export default function AppShell({ children }: { children: React.ReactNode }) {
       {menuOpen && (
         <div className="fixed inset-0 z-30 lg:hidden" role="dialog" aria-modal aria-label="Menu">
           <button type="button" aria-label="Close menu" className="absolute inset-0 bg-ink/30" onClick={() => setMenuOpen(false)} />
-          <aside className="relative h-full w-64 bg-canvas shadow-xl">
+          <aside className="relative h-full w-64 bg-surface shadow-xl">
             <button
               type="button"
               onClick={() => setMenuOpen(false)}
@@ -62,7 +62,7 @@ export default function AppShell({ children }: { children: React.ReactNode }) {
         </div>
       )}
 
-      <main className="min-w-0 bg-surface lg:min-h-screen">{children}</main>
+      <main className="min-h-screen min-w-0 bg-canvas">{children}</main>
     </div>
   );
 }

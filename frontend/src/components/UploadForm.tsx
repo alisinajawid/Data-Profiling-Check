@@ -78,8 +78,8 @@ export default function UploadForm() {
           setDragging(false);
           if (!busy) choose(e.dataTransfer.files[0] ?? null);
         }}
-        className={`flex cursor-pointer flex-col items-center justify-center gap-2 rounded-lg border-2 border-dashed px-6 py-12 text-center transition-colors ${
-          dragging ? "border-accent bg-accent-soft" : "border-line-strong bg-canvas hover:border-accent/60"
+        className={`flex cursor-pointer flex-col items-center justify-center gap-2 rounded-lg border-2 border-dashed px-6 py-14 text-center transition-colors ${
+          dragging ? "border-accent bg-accent-soft" : file ? "border-accent/50 bg-surface" : "border-line-strong bg-surface hover:border-accent hover:bg-accent-soft/40"
         } ${busy ? "pointer-events-none opacity-60" : ""}`}
       >
         <input
@@ -90,6 +90,11 @@ export default function UploadForm() {
           onChange={(e) => choose(e.target.files?.[0] ?? null)}
           className="sr-only"
         />
+        <span aria-hidden className="mb-1 flex h-12 w-12 items-center justify-center rounded-full bg-accent-soft text-accent">
+          <svg width="22" height="22" viewBox="0 0 16 16" fill="none" stroke="currentColor" strokeWidth="1.4" strokeLinecap="round" strokeLinejoin="round">
+            <path d={file ? "M3 8.5 6.5 12 13 4.5" : "M8 10.5V2.5M4.5 6 8 2.5 11.5 6M2.5 10.5v2a1 1 0 0 0 1 1h9a1 1 0 0 0 1-1v-2"} />
+          </svg>
+        </span>
         {file ? (
           <>
             <span className="font-mono text-[15px] font-medium text-ink">{file.name}</span>
@@ -97,7 +102,7 @@ export default function UploadForm() {
           </>
         ) : (
           <>
-            <span className="text-[15px] font-medium text-ink">Drop a file here, or click to choose one</span>
+            <span className="text-lg font-semibold text-ink">Drop a file here, or click to choose one</span>
             <span className="text-sm text-muted">
               .csv or .xlsx, up to {MAX_UPLOAD_MB} MB
             </span>
@@ -106,8 +111,10 @@ export default function UploadForm() {
       </label>
 
       <details className="rounded-lg border border-line bg-surface">
-        <summary className="cursor-pointer px-4 py-3 text-sm font-medium text-ink">Check options</summary>
-        <div className="flex flex-col gap-4 border-t border-line p-4">
+        <summary className="cursor-pointer px-5 py-4 text-[15px] font-medium text-ink">
+          Your own rules <span className="font-normal text-muted">(optional)</span>
+        </summary>
+        <div className="flex flex-col gap-4 border-t border-line p-5">
           <RulesEditor value={rules} onChange={setRules} disabled={busy} />
           <label className="flex items-start gap-2.5 text-sm text-ink">
             <input type="checkbox" className="mt-1" checked={useForest} disabled={busy} onChange={(e) => setUseForest(e.target.checked)} />
@@ -132,7 +139,7 @@ export default function UploadForm() {
           </div>
         )}
         <div className="flex items-center gap-3">
-          <button type="submit" className={ui.primary} disabled={!file || busy || (file !== null && checkFile(file) !== null)}>
+          <button type="submit" className={`${ui.primary} px-5 py-2.5 text-[15px]`} disabled={!file || busy || (file !== null && checkFile(file) !== null)}>
             {busy ? (state.step === "upload" ? "Uploading…" : "Checking the data…") : "Upload and check"}
           </button>
           {busy && <span className="text-sm text-muted">This takes a few seconds for most files.</span>}

@@ -33,6 +33,10 @@ const STEPS = [
     title: "Approve fixes one at a time",
     body: "Each suggested fix explains itself and its risks. You see a preview first, and every step makes a new version.",
   },
+  {
+    title: "Download the clean file",
+    body: "Take it as Excel or CSV. Save your steps and use them again on next month's file.",
+  },
 ];
 
 const CHECKS = [
@@ -86,7 +90,7 @@ export default function LandingPage() {
                 <span className="font-mono text-sm font-medium text-ink">customers.csv</span>
                 <span className="text-xs text-muted">Example · 42 rows</span>
               </div>
-              <CellMap columns={EXAMPLE_COLUMNS} rowCount={42} marks={EXAMPLE_MARKS} caption="Invented example data" />
+              <CellMap columns={EXAMPLE_COLUMNS} rowCount={42} marks={EXAMPLE_MARKS} caption="Invented example data" compact />
             </div>
             <div className="mt-3 flex flex-col gap-2 rounded-lg border border-line bg-surface p-4" aria-hidden>
               <div className="flex items-center gap-2">
@@ -108,10 +112,10 @@ export default function LandingPage() {
         <section id="how" className="border-t border-line bg-canvas">
           <div className="mx-auto max-w-[1160px] px-6 py-20">
             <h2 className="text-[28px] font-semibold tracking-tight text-ink">How it works</h2>
-            <ol className="mt-10 grid grid-cols-1 gap-10 md:grid-cols-3">
+            <ol className="mt-10 grid grid-cols-1 gap-4 sm:grid-cols-2 lg:grid-cols-4">
               {STEPS.map((step, index) => (
-                <li key={step.title} className="flex flex-col gap-2">
-                  <span className="tabular flex h-7 w-7 items-center justify-center rounded-md border border-accent/40 bg-surface text-sm font-semibold text-accent">
+                <li key={step.title} className={`${ui.panel} flex flex-col gap-2 p-6`}>
+                  <span className="tabular flex h-8 w-8 items-center justify-center rounded-full bg-accent text-sm font-semibold text-white">
                     {index + 1}
                   </span>
                   <h3 className="mt-2 text-[17px] font-semibold text-ink">{step.title}</h3>
@@ -156,6 +160,15 @@ export default function LandingPage() {
               <strong className="block font-semibold text-ink">AI sees summaries, not your file.</strong>
               When AI helps, it gets column summaries and masked examples only.
             </p>
+          </div>
+        </section>
+
+        <section className="border-t border-line">
+          <div className="mx-auto flex max-w-[1160px] flex-wrap items-center justify-between gap-6 px-6 py-16">
+            <h2 className="text-[28px] font-semibold tracking-tight text-ink">See what&apos;s wrong with your file.</h2>
+            <Link href="/sign-in" className={`${ui.primary} px-5 py-2.5 text-[15px]`}>
+              Check a file
+            </Link>
           </div>
         </section>
       </main>

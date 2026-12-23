@@ -49,8 +49,8 @@ export default function Sidebar({ email, devMode, onNavigate }: { email?: string
                 href={href}
                 onClick={onNavigate}
                 aria-current={on ? "page" : undefined}
-                className={`flex items-center gap-2.5 rounded-md px-2 py-1.5 text-sm ${
-                  on ? "bg-surface font-medium text-ink shadow-[0_0_0_1px_var(--color-line)]" : "text-ink-2 hover:bg-line/50"
+                className={`flex items-center gap-2.5 rounded-md px-2.5 py-2 text-sm ${
+                  on ? "bg-accent-soft font-medium text-accent" : "text-ink-2 hover:bg-canvas"
                 }`}
               >
                 <Icon />
@@ -63,7 +63,7 @@ export default function Sidebar({ email, devMode, onNavigate }: { email?: string
 
       {recent.length > 0 && (
         <div className="flex min-h-0 flex-col gap-1">
-          <p className="px-2 text-xs font-medium text-faint">Recent</p>
+          <p className="px-2 text-xs font-medium text-faint">Recent files</p>
           <ul className="flex flex-col gap-0.5 overflow-y-auto">
             {recent.map((dataset) => {
               const href = `/app/datasets/${dataset.id}`;
@@ -74,7 +74,7 @@ export default function Sidebar({ email, devMode, onNavigate }: { email?: string
                     href={href}
                     onClick={onNavigate}
                     className={`block truncate rounded-md px-2 py-1 font-mono text-[12.5px] ${
-                      on ? "bg-accent-soft text-accent" : "text-ink-2 hover:bg-line/50"
+                      on ? "bg-canvas font-medium text-ink" : "text-muted hover:bg-canvas hover:text-ink"
                     }`}
                     title={dataset.file_name}
                   >

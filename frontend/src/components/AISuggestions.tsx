@@ -18,7 +18,7 @@ export function providerName(name: string | null | undefined): string {
 }
 
 /**
- * The "Ask AI" part of the Clean tab (A5): the button, what gets sent, and the outcome of
+ * The "Ask AI for more fixes" part of the Clean tab (A5): the button, what gets sent, and the outcome of
  * the last request, including suggestions the safety checks blocked and why.
  */
 export default function AISuggestions({
@@ -39,18 +39,18 @@ export default function AISuggestions({
   const asked = run !== null && run.status !== "unavailable";
 
   return (
-    <div className="flex flex-col gap-3 rounded-lg border border-line bg-surface p-4" data-testid="ai-suggestions">
-      <div className="flex flex-wrap items-start justify-between gap-3">
+    <div className="flex flex-col gap-3 rounded-lg border border-line bg-surface p-5" data-testid="ai-suggestions">
+      <div className="flex flex-wrap items-center justify-between gap-3">
         <div className="flex max-w-prose flex-col gap-1">
-          <p className="text-sm font-medium text-ink">AI suggestions</p>
-          <p className="text-xs text-muted">
-            Sends {providerName(run?.provider ?? next?.name)} a summary: column names, counts and masked examples, never
-            the file. Every AI step is checked against your data before you see it.
+          <p className="text-[15px] font-semibold text-ink">Want a second opinion?</p>
+          <p className="text-sm text-muted">
+            Sends {providerName(run?.provider ?? next?.name)} a masked summary, never the file. Each step
+            is checked against your data before you see it.
           </p>
         </div>
         {!asked && (
-          <button type="button" className={`${ui.secondary} ${ui.small}`} disabled={busy || loading} onClick={onAsk}>
-            {loading ? "The AI is reading the findings…" : run?.status === "unavailable" ? "Try the AI again" : "Ask AI"}
+          <button type="button" className={ui.secondary} disabled={busy || loading} onClick={onAsk}>
+            {loading ? "The AI is reading the findings…" : run?.status === "unavailable" ? "Try the AI again" : "Ask AI for more fixes"}
           </button>
         )}
       </div>
@@ -66,7 +66,7 @@ function RunOutcome({ run }: { run: AIRun }) {
   if (run.status === "unavailable") {
     return (
       <Notice tone="warn">
-        The AI is not available right now, so the suggestions below are the rule-based ones. You can try the AI again
+        The AI is not available right now, so the suggestions above are the rule-based ones. You can try the AI again
         later.
       </Notice>
     );
@@ -79,7 +79,7 @@ function RunOutcome({ run }: { run: AIRun }) {
     <div className="flex flex-col gap-2">
       <p className="text-sm text-ink-2">
         {run.accepted > 0
-          ? `${by} wrote ${plural(run.accepted, "suggestion")}, marked AI below.`
+          ? `${by} wrote ${plural(run.accepted, "suggestion")}, marked AI above.`
           : `None of the ${plural(run.suggested, "suggestion")} from ${name} (${run.model}) passed the safety checks, so none are shown.`}
         {blocked > 0 && run.accepted > 0 && ` ${plural(blocked, "other suggestion")} did not pass the safety checks.`}
       </p>

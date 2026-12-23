@@ -2,7 +2,7 @@
 
 import Link from "next/link";
 import { useParams, usePathname, useRouter } from "next/navigation";
-import { Suspense, useState } from "react";
+import { Suspense, useEffect, useRef, useState } from "react";
 
 import { DatasetProvider, useDataset } from "@/components/dataset/DatasetContext";
 import PageHeader from "@/components/ui/PageHeader";
@@ -35,6 +35,16 @@ function DatasetHeader() {
   const router = useRouter();
   const [confirming, setConfirming] = useState(false);
   const [error, setError] = useState<string | null>(null);
+  const tabBar = useRef<HTMLElement>(null);
+
+  // On a phone the tabs scroll sideways: keep the open one in sight.
+  useEffect(() => {
+    const bar = tabBar.current;
+    const open = bar?.querySelector('[aria-current="page"]');
+    if (!bar || !open) return;
+    const [outer, inner] = [bar.getBoundingClientRect(), open.getBoundingClientRect()];
+    bar.scrollLeft += inner.left - outer.left - (outer.width - inner.width) / 2;
+  }, [pathname]);
   const base = `/app/datasets/${dataset.id}`;
   const version = dataset.versions.find((v) => v.number === dataset.current_version);
   const active = dataset.status === "active";
@@ -43,10 +53,10 @@ function DatasetHeader() {
   const flags = report?.summary.anomaly_flag_count ?? 0;
   const tabs = [
     { href: base, label: "Overview" },
-    { href: `${base}/data`, label: "Data" },
     { href: `${base}/quality`, label: "Quality", count: failed, tone: "fail" },
     { href: `${base}/anomalies`, label: "Anomalies", count: flags, tone: "warn" },
     { href: `${base}/clean`, label: "Clean", off: !active },
+    { href: `${base}/data`, label: "Data" },
     { href: `${base}/history`, label: "History", count: dataset.current_version - 1, tone: "neutral" },
   ];
 
@@ -70,10 +80,10 @@ function DatasetHeader() {
           {version && `${version.row_count.toLocaleString()} rows × ${version.column_count} columns`}
           {` · version ${dataset.current_version} · ${dataset.file_format.toUpperCase()}, ${formatBytes(dataset.size_bytes)} · `}
           {active ? (
-            <>working copy kept until {formatDateTime(dataset.expires_at)}</>
+            <>file kept until {formatDateTime(dataset.expires_at)}</>
           ) : (
             <span className="text-warn">
-              working copy {dataset.status === "expired" ? "expired" : "deleted"}; {plural(dataset.analyses.length, "report")} kept
+              file {dataset.status === "expired" ? "expired" : "deleted"}; {plural(dataset.analyses.length, "report")} kept
             </span>
           )}
         </span>
@@ -91,21 +101,21 @@ function DatasetHeader() {
             </button>
           </>
         ) : (
-          <button type="button" className={ui.ghost} onClick={() => setConfirming(true)}>
-            Delete files now
+          <button type="button" className={`${ui.ghost} max-sm:-ml-3`} onClick={() => setConfirming(true)}>
+            Delete file
           </button>
         ))
       }
     >
       {error && <p className="mt-2 text-sm text-fail">{error}</p>}
-      <nav className="-mb-5 mt-5 flex gap-1 overflow-x-auto" aria-label="Dataset sections">
+      <nav ref={tabBar} className="-mb-5 mt-5 flex gap-1 overflow-x-auto" aria-label="Dataset sections">
         {tabs.map((tab) => {
           const on = tab.href === base ? pathname === base : pathname.startsWith(tab.href);
           if (tab.off) {
             return (
               <span
                 key={tab.href}
-                className="cursor-not-allowed whitespace-nowrap border-b-2 border-transparent px-3 pb-2.5 text-sm text-faint"
+                className="cursor-not-allowed whitespace-nowrap border-b-2 border-transparent px-3 pb-3 text-[15px] text-faint"
                 title="The working copy is gone; upload the file again to use this."
               >
                 {tab.label}
@@ -117,14 +127,14 @@ function DatasetHeader() {
               key={tab.href}
               href={tab.href}
               aria-current={on ? "page" : undefined}
-              className={`inline-flex items-center gap-1.5 whitespace-nowrap border-b-2 px-3 pb-2.5 text-sm ${
-                on ? "border-accent font-medium text-ink" : "border-transparent text-muted hover:text-ink"
+              className={`inline-flex items-center gap-1.5 whitespace-nowrap border-b-2 px-3 pb-3 text-[15px] ${
+                on ? "border-accent font-medium text-accent" : "border-transparent text-muted hover:text-ink"
               }`}
             >
               {tab.label}
               {!!tab.count && (
                 <span
-                  className={`tabular rounded-full px-1.5 text-[11px] leading-[18px] ${
+                  className={`tabular rounded-full px-1.5 text-xs leading-5 font-medium ${
                     tab.tone === "fail" ? "bg-fail-soft text-fail" : tab.tone === "warn" ? "bg-warn-soft text-warn" : "bg-canvas text-muted"
                   }`}
                 >

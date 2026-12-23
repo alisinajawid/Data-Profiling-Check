@@ -23,16 +23,16 @@ export default function SaveRecipe({ datasetId }: { datasetId: string }) {
   }
 
   return (
-    <form onSubmit={(e) => void submit(e)} className="mt-6 flex flex-wrap items-center gap-2">
+    <form onSubmit={(e) => void submit(e)} className="mt-4 flex flex-wrap items-center gap-2">
       <input
         aria-label="Recipe name"
-        className={`${ui.input} max-w-xs`}
+        className={`${ui.input}`}
         maxLength={120}
-        placeholder="Name these steps, e.g. Monthly clean"
+        placeholder="Name, for example: Monthly clean"
         value={name}
         onChange={(e) => setName(e.target.value)}
       />
-      <button type="submit" className={`${ui.secondary} ${ui.small}`} disabled={!name.trim()}>
+      <button type="submit" className={ui.secondary} disabled={!name.trim()}>
         Save as recipe
       </button>
       {message && <span className="text-sm text-ink-2">{message}</span>}

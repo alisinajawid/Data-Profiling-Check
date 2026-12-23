@@ -11,10 +11,10 @@ export default function PageHeader({
   children?: React.ReactNode;
 }) {
   return (
-    <header className="border-b border-line px-6 pt-7 pb-5 lg:px-10">
+    <header className="border-b border-line bg-surface px-5 pt-7 pb-5 sm:px-6 lg:px-10">
       <div className="flex flex-wrap items-start justify-between gap-4">
         <div className="min-w-0">
-          <h1 className="text-[22px] font-semibold tracking-tight text-ink">{title}</h1>
+          <h1 className="text-2xl font-semibold tracking-tight text-ink">{title}</h1>
           {description && <div className="mt-1 text-sm text-muted">{description}</div>}
         </div>
         {actions && <div className="flex shrink-0 flex-wrap items-center gap-2">{actions}</div>}
@@ -25,7 +25,7 @@ export default function PageHeader({
 }
 
 export function PageBody({ children, wide = false }: { children: React.ReactNode; wide?: boolean }) {
-  return <div className={`px-6 py-7 lg:px-10 ${wide ? "" : "max-w-[1120px]"}`}>{children}</div>;
+  return <div className={`px-5 py-7 sm:px-6 lg:px-10 ${wide ? "max-w-[1440px]" : "max-w-[1200px]"}`}>{children}</div>;
 }
 
 export function Notice({
@@ -59,7 +59,7 @@ export function Section({
     <section className="flex flex-col gap-3">
       <div className="flex flex-wrap items-end justify-between gap-2">
         <div>
-          <h2 className="text-[15px] font-semibold text-ink">{title}</h2>
+          <h2 className="text-lg font-semibold text-ink">{title}</h2>
           {description && <p className="mt-0.5 text-sm text-muted">{description}</p>}
         </div>
         {actions}

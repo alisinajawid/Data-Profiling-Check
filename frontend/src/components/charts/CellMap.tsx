@@ -1,10 +1,15 @@
+"use client";
+
 /**
  * The dataset as a small grid: columns left to right, rows top to bottom (grouped into bands
  * when there are many). A cell is marked where a check failed or a value looks unusual, so
  * you see at a glance where the problems sit. Row-level problems (duplicates, empty rows)
  * are marked in the "Row" lane.
  */
+import { useState } from "react";
+
 import type { AnalysisReport } from "@/lib/types";
+import { plainFormat } from "@/lib/ui";
 
 export interface CellMark {
   row: number; // 1-based data row
@@ -18,7 +23,7 @@ export function marksFromReport(report: AnalysisReport): CellMark[] {
   for (const check of report.quality_checks) {
     if (check.status !== "failed") continue;
     for (const e of check.evidence) {
-      marks.push({ row: e.row_number, column: e.column ?? check.column, kind: "fail", text: check.rule });
+      marks.push({ row: e.row_number, column: e.column ?? check.column, kind: "fail", text: plainFormat(check.rule) });
     }
   }
   for (const result of report.anomalies) {
@@ -37,12 +42,16 @@ export default function CellMap({
   rowCount,
   marks,
   caption,
+  compact = false,
 }: {
   columns: string[];
   rowCount: number;
   marks: CellMark[];
   caption?: React.ReactNode;
+  /** The small version for the home page: no row numbers and no detail line. */
+  compact?: boolean;
 }) {
+  const [active, setActive] = useState<string | null>(null);
   const shown = columns.slice(0, MAX_COLUMNS);
   const bands = Math.max(1, Math.min(rowCount, MAX_BANDS));
   const perBand = Math.ceil(Math.max(rowCount, 1) / bands);
@@ -67,19 +76,45 @@ export default function CellMap({
     return from === to ? `Row ${from}` : `Rows ${from}–${to}`;
   };
 
+  const picked = active === null ? undefined : grid.get(active);
+  const cut = active?.indexOf("|") ?? 0; // a column name may contain "|" too
+  const pickedBand = active?.slice(0, cut);
+  const pickedLane = active?.slice(cut + 1);
+
   return (
     <figure className="flex flex-col gap-3">
+      {!compact && marks.length > 0 && (
+        <div aria-live="polite" className="min-h-[4.25rem] rounded-md bg-canvas px-3.5 py-2.5 text-sm">
+          {picked ? (
+            <>
+              <p className="font-medium text-ink">
+                {bandLabel(Number(pickedBand))} · <span className="font-mono text-[13px]">{pickedLane || "whole row"}</span>
+              </p>
+              <ul className="mt-0.5 text-ink-2">
+                {[...new Set(picked.notes)].slice(0, 3).map((note) => (
+                  <li key={note} className="first-letter:uppercase">
+                    {note}
+                  </li>
+                ))}
+                {picked.notes.length > 3 && <li className="text-muted">and {picked.notes.length - 3} more</li>}
+              </ul>
+            </>
+          ) : (
+            <p className="text-muted">Point at a coloured cell, or tap it, to see the row and the reason.</p>
+          )}
+        </div>
+      )}
       <div className="overflow-x-auto">
         <div
           className="grid gap-[3px]"
-          style={{ gridTemplateColumns: `2rem repeat(${shown.length}, minmax(1rem, 1fr))` }}
+          style={{ gridTemplateColumns: `${compact ? 2 : 2.75}rem repeat(${shown.length}, minmax(1rem, 1fr))` }}
           role="img"
           aria-label={`Map of ${rowCount} rows and ${columns.length} columns with ${marks.length} problem cells marked`}
         >
           {lanes.map((lane) => (
             <div
               key={`h-${lane ?? "row"}`}
-              className="truncate pb-1 font-mono text-[10.5px] text-muted"
+              className={`truncate font-mono text-muted ${compact ? "pb-1 text-[10.5px]" : "pb-1.5 text-xs"}`}
               title={lane ?? "Problems that concern a whole row"}
             >
               {lane ?? "Row"}
@@ -98,7 +133,20 @@ export default function CellMap({
               const title = cell
                 ? `${bandLabel(band)} · ${lane ?? "whole row"}\n${cell.notes.slice(0, 4).join("\n")}${cell.notes.length > 4 ? "\n…" : ""}`
                 : `${bandLabel(band)} · ${lane ?? "whole row"}: no problem found`;
-              return <div key={`${band}-${lane ?? "row"}`} className={`h-[10px] rounded-[2px] ${cls}`} title={title} />;
+              const key = `${band}|${lane ?? ""}`;
+              if (compact) return <div key={key} className={`h-[10px] rounded-[2px] ${cls}`} title={title} />;
+              return (
+                <div
+                  key={key}
+                  className={`tabular h-[14px] rounded-[3px] px-1 text-[10px] leading-[14px] ${cls} ${
+                    cell ? "cursor-pointer text-white" : "text-muted"
+                  } ${active === key ? "ring-2 ring-ink ring-offset-1" : ""}`}
+                  onMouseEnter={() => cell && setActive(key)}
+                  onClick={() => cell && setActive(key)}
+                >
+                  {lane === null ? band * perBand + 1 : null}
+                </div>
+              );
             }),
           )}
         </div>
