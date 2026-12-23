@@ -3,9 +3,17 @@
 import sys
 from pathlib import Path
 
+import pytest
+
 sys.path.insert(0, str(Path(__file__).resolve().parents[2]))
 
 from evaluation import run  # noqa: E402
+
+
+@pytest.fixture(autouse=True)
+def keep_saved_results(monkeypatch: pytest.MonkeyPatch) -> None:
+    """The runner saves CSV files; a test run must not replace the measured results."""
+    monkeypatch.setattr(run, "write", lambda name, rows: None)
 
 
 def test_every_issue_case_is_detected() -> None:
