@@ -1,0 +1,3 @@
+fixture,expected,found,hits,false_alarms,misses,precision,recall,fixes,fixes_that_run
+quality_records,6,6,6,0,0,1.0,1.0,4,4
+messy_customers,5,5,5,0,0,1.0,1.0,5,5

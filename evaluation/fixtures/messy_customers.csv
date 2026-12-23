@@ -1,0 +1,43 @@
+customer_id,name,city,signup_date,amount
+C001,Bakyt Bekova,Naryn,2026-01-28,39.5
+C002,Chyngyz Kasymov,Bishkek,2026-02-12,381.0
+C003,Dina Toktogulova,bishkek,2026-01-16,60.0
+C004,Emil Usenov,Bishkek,2026-03-22,145.0
+C005,  Farida Asanov,Naryn,2026-03-26,302.0
+C006,Gulnara Bekova,Bishkek,05.01.2026,410.5
+C007,Hamid Kasymov,Bishkek,2026-01-12,449.0
+C008,Iskender Toktogulova,Bishkek,2026-02-12,"12,5"
+C009,Jamila Usenov,BISHKEK,2026-03-14,44.5
+C010,Aigul Asanov,Osh,2026/02/06,438.0
+C011,Bakyt Bekova,Bishkek,2026-01-21,37.5
+C012,Chyngyz Kasymov  ,Osh,2026-01-23,373.0
+C013,Dina Toktogulova,Osh,2026-01-13,438.5
+C014,Emil Usenov,osh,2026-01-10,369.0
+C015,Farida Asanov,Karakol,2026-02-25,328.0
+C016,Gulnara Bekova,Bishkek,12.01.2026,493.5
+C017,Hamid Kasymov,Naryn,2026-03-16,43.5
+,,,,
+C018,Iskender Toktogulova,Naryn,2026-01-15,37.0
+C019,Jamila Usenov,Bishkek,2026-02-17,195.0
+C020,Aigul   Asanov,Osh,2026-02-10,366.5
+C021,Bakyt Bekova,Naryn,2026-01-25,231.5
+C022,Chyngyz Kasymov,Naryn,2026-02-24,265.5
+C023,Dina Toktogulova,Osh,2026-02-12,466.5
+C024,Emil Usenov,Osh,2026-02-23,419.5
+C025,Farida Asanov,Osh,2026-02-20,abc
+C026,Gulnara Bekova,Osh,21.01.2026,303.5
+C027,Hamid Kasymov,Bishkek,2026-02-27,268.5
+C028,Iskender Toktogulova,Bishkek,2026-02-21,479.0
+C029,Jamila Usenov,Bishkek,2026-01-24,321.5
+C030,Aigul Asanov,Bishkek,2026/02/06,176.5
+C031,Bakyt Bekova,Bishkek,2026-02-28,383.0
+C032,Chyngyz Kasymov,Bishkek,2026-01-16,471.5
+,,,,
+C033,Dina Toktogulova,Bishkek,2026-01-20,43.5
+C034,Emil Usenov,Bishkek,2026-01-15,127.0
+C035,Farida Asanov,Karakol,2026-03-25,111.5
+C036,Gulnara Bekova,Osh,28.01.2026,370.5
+C037,Hamid Kasymov,Osh,2026-02-17,287.5
+C038,Iskender Toktogulova,Osh,2026-01-17,411.5
+C039,Jamila Usenov,Bishkek,2026-03-19,295.5
+C040,Aigul Asanov,Karakol,2026-01-23,103.5

@@ -4,10 +4,19 @@ uvicorn[standard]>=0.54,<0.55
 pydantic-settings>=2.15,<3
 python-multipart>=0.0.32   # file uploads (Phase 3)
 
+# Database and sign-in (A1)
+sqlalchemy>=2.0,<3
+alembic>=1.14,<2
+psycopg[binary]>=3.2,<4    # PostgreSQL driver (Supabase)
+pyjwt[crypto]>=2.10,<3     # verifies Supabase access tokens
+certifi>=2024.2.2          # trusted HTTPS certificates (needed on macOS python.org builds)
+httpx>=0.28,<0.29          # calls to AI providers (A4); also used by FastAPI's TestClient
+
 # Data processing
 pandas>=2.3,<3
 openpyxl>=3.1,<4           # Excel (.xlsx) reading
+pyarrow>=18                # Parquet files for dataset versions
+scikit-learn>=1.6,<2       # Isolation Forest (Phase 6)
 
 # Testing
 pytest>=9.2,<10
-httpx>=0.28,<0.29          # needed by FastAPI's TestClient

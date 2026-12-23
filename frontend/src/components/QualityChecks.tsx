@@ -1,115 +1,106 @@
-import type { CheckResult, CheckStatus, QualityDimension, ReportSummary } from "@/lib/types";
+import type { CheckResult } from "@/lib/types";
+import { DIMENSIONS } from "@/components/charts/CheckBars";
+import StatusBadge from "@/components/ui/StatusBadge";
+import { plainFormat, plural, ui } from "@/lib/ui";
 
-const DIMENSIONS: { key: QualityDimension; label: string; meaning: string }[] = [
-  { key: "completeness", label: "Completeness", meaning: "Required values are present" },
-  { key: "uniqueness", label: "Uniqueness", meaning: "No repeated keys or rows" },
-  { key: "validity", label: "Validity", meaning: "Values have the right type, range and format" },
-  { key: "consistency", label: "Consistency", meaning: "Related fields agree with each other" },
-];
-
-const STATUS_STYLES: Record<CheckStatus, string> = {
-  failed: "bg-red-100 text-red-700 dark:bg-red-950 dark:text-red-300",
-  passed: "bg-emerald-100 text-emerald-700 dark:bg-emerald-950 dark:text-emerald-300",
-  skipped: "bg-zinc-100 text-zinc-600 dark:bg-zinc-800 dark:text-zinc-400",
-};
-
-function StatusBadge({ status }: { status: CheckStatus }) {
+function Evidence({ check }: { check: CheckResult }) {
+  if (check.evidence.length === 0) return null;
   return (
-    <span className={`rounded px-1.5 py-0.5 text-xs font-medium ${STATUS_STYLES[status]}`}>
-      {status}
-    </span>
-  );
-}
-
-function CheckCard({ check }: { check: CheckResult }) {
-  return (
-    <div className="flex flex-col gap-2 rounded-md bg-white p-3 ring-1 ring-zinc-200 dark:bg-zinc-900 dark:ring-zinc-700">
-      <div className="flex flex-wrap items-center gap-2">
-        <StatusBadge status={check.status} />
-        <span className="text-zinc-800 dark:text-zinc-200">{check.rule}</span>
-        <span className="ml-auto font-mono text-[11px] text-zinc-400">{check.check_id}</span>
-      </div>
-      {check.status !== "skipped" && (
-        <p className="text-xs text-zinc-500">
-          {check.failed_count === 0
-            ? `All ${check.evaluated_count.toLocaleString()} checked values passed.`
-            : `${check.failed_count.toLocaleString()} of ${check.evaluated_count.toLocaleString()} failed.`}
+    <div className="overflow-x-auto border-t border-line">
+      {/* Fixed widths, so the columns line up from one check to the next. */}
+      <table className="w-full min-w-[520px] table-fixed text-left text-sm">
+        <thead className="text-[13px] text-muted">
+          <tr>
+            <th className="w-20 py-2 pl-5 font-medium">Row</th>
+            <th className="w-32 py-2 pr-4 font-medium">Record</th>
+            <th className="w-44 py-2 pr-4 font-medium">Value</th>
+            <th className="py-2 pr-5 font-medium">Why it failed</th>
+          </tr>
+        </thead>
+        <tbody className="divide-y divide-line border-t border-line text-ink-2">
+          {check.evidence.map((item, index) => (
+            <tr key={`${item.row_number}-${index}`} className="align-top">
+              <td className="tabular py-2.5 pl-5 font-medium text-ink">{item.row_number}</td>
+              <td className="py-2.5 pr-4 font-mono text-[13px] break-words">{item.record_id ?? "—"}</td>
+              <td className="py-2.5 pr-4 font-mono text-[13px] break-words">
+                {item.value === null ? (
+                  <span className="rounded bg-warn-soft px-1.5 py-0.5 font-sans text-xs text-warn">empty</span>
+                ) : (
+                  <span className="text-fail">{String(item.value)}</span>
+                )}
+              </td>
+              <td className="py-2.5 pr-5 first-letter:uppercase">{plainFormat(item.reason)}</td>
+            </tr>
+          ))}
+        </tbody>
+      </table>
+      {check.evidence_truncated && (
+        <p className="border-t border-line px-5 py-2.5 text-[13px] text-muted">
+          Showing the first {check.evidence.length} of {check.failed_count.toLocaleString()}.
         </p>
-      )}
-      {check.message && <p className="text-xs text-zinc-500">{check.message}</p>}
-
-      {check.evidence.length > 0 && (
-        <div className="overflow-x-auto">
-          <table className="w-full text-left text-xs">
-            <thead className="text-zinc-500">
-              <tr>
-                <th className="py-1 pr-3 font-medium">Row</th>
-                <th className="py-1 pr-3 font-medium">Record</th>
-                <th className="py-1 pr-3 font-medium">Value</th>
-                <th className="py-1 font-medium">Reason</th>
-              </tr>
-            </thead>
-            <tbody className="divide-y divide-zinc-100 text-zinc-700 dark:divide-zinc-800 dark:text-zinc-300">
-              {check.evidence.map((item, index) => (
-                <tr key={`${item.row_number}-${index}`} className="align-top">
-                  <td className="py-1 pr-3 tabular-nums">{item.row_number}</td>
-                  <td className="py-1 pr-3 font-mono">{item.record_id ?? "—"}</td>
-                  <td className="py-1 pr-3 font-mono">
-                    {item.value === null ? <span className="text-zinc-400">(blank)</span> : String(item.value)}
-                  </td>
-                  <td className="py-1">{item.reason}</td>
-                </tr>
-              ))}
-            </tbody>
-          </table>
-          {check.evidence_truncated && (
-            <p className="mt-1 text-xs text-zinc-500">
-              Showing the first {check.evidence.length} of {check.failed_count.toLocaleString()}.
-            </p>
-          )}
-        </div>
       )}
     </div>
   );
 }
 
-/** Quality findings grouped by dimension. Rule violations only; anomalies are shown separately. */
-export default function QualityChecks({
-  checks,
-  summary,
-}: {
-  checks: CheckResult[];
-  summary: ReportSummary;
-}) {
+function FailedCheck({ check }: { check: CheckResult }) {
   return (
-    <section className="flex flex-col gap-3">
-      <div className="flex flex-wrap items-baseline gap-x-4 gap-y-1">
-        <h3 className="font-medium text-zinc-900 dark:text-zinc-100">Quality checks</h3>
-        <p className="text-xs text-zinc-600 dark:text-zinc-400">
-          {summary.checks_run} run · {summary.checks_failed} failed · {summary.checks_skipped} skipped ·{" "}
-          <strong className="font-medium">{summary.quality_issue_count} issue(s)</strong>
-        </p>
+    <li className={`${ui.panel} overflow-hidden`}>
+      <div className="flex flex-col gap-1 px-5 py-4">
+        <div className="flex flex-wrap items-center gap-x-3 gap-y-1.5">
+          <StatusBadge status="failed" />
+          <h3 className="text-[15px] font-medium break-words text-ink">{plainFormat(check.rule)}</h3>
+          <span className="tabular text-sm text-muted sm:ml-auto">
+            {check.failed_count.toLocaleString()} of {plural(check.evaluated_count, "value")}
+          </span>
+        </div>
+        {check.message && <p className="text-sm text-muted">{check.message}</p>}
       </div>
+      <Evidence check={check} />
+    </li>
+  );
+}
 
+/** Quality findings by dimension: failed checks with their evidence first, the others folded away at the end. */
+export default function QualityChecks({ checks }: { checks: CheckResult[] }) {
+  const rest = checks.filter((c) => c.status !== "failed");
+  return (
+    <div className="flex flex-col gap-9">
       {DIMENSIONS.map(({ key, label, meaning }) => {
-        const group = checks.filter((check) => check.dimension === key);
-        if (group.length === 0) return null;
-        const failed = group.filter((check) => check.status === "failed").length;
+        const failed = checks.filter((c) => c.dimension === key && c.status === "failed");
+        if (failed.length === 0) return null;
         return (
-          <div key={key} className="flex flex-col gap-2">
-            <p className="text-xs text-zinc-600 dark:text-zinc-400">
-              <span className="font-medium text-zinc-800 dark:text-zinc-200">{label}</span> — {meaning}
-              {failed > 0 && <span className="text-red-600"> · {failed} failed</span>}
-            </p>
-            {/* Failed checks first, so problems are seen before passes. */}
-            {[...group]
-              .sort((a, b) => Number(b.status === "failed") - Number(a.status === "failed"))
-              .map((check, index) => (
-                <CheckCard key={`${check.check_id}-${check.column}-${index}`} check={check} />
+          <section key={key} id={key} className="flex scroll-mt-6 flex-col gap-3">
+            <div>
+              <h2 className="text-lg font-semibold text-ink">{label}</h2>
+              <p className="text-sm text-muted">{meaning}</p>
+            </div>
+            <ul className="flex flex-col gap-3">
+              {failed.map((check, index) => (
+                <FailedCheck key={`${check.check_id}-${check.column}-${index}`} check={check} />
               ))}
-          </div>
+            </ul>
+          </section>
         );
       })}
-    </section>
+      {rest.length > 0 && (
+        <details className={ui.panel} open={rest.length === checks.length}>
+          <summary className="cursor-pointer px-5 py-4 text-[15px] font-medium text-ink">
+            Passed and skipped checks ({rest.length})
+          </summary>
+          <ul className="divide-y divide-line border-t border-line">
+            {rest.map((check, index) => (
+              <li key={`${check.check_id}-${check.column}-${index}`} className="flex flex-wrap items-center gap-x-3 gap-y-1 px-5 py-3 text-sm">
+                <StatusBadge status={check.status} />
+                <span className="text-ink-2">{plainFormat(check.rule)}</span>
+                <span className="tabular text-[13px] text-muted sm:ml-auto">
+                  {check.status === "skipped" ? (check.message ?? "not run") : `${plural(check.evaluated_count, "value")} checked`}
+                </span>
+              </li>
+            ))}
+          </ul>
+        </details>
+      )}
+    </div>
   );
 }

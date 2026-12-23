@@ -31,6 +31,19 @@ class ErrorCode(str, Enum):
     VALIDATION_ERROR = "validation_error"
     HTTP_ERROR = "http_error"
     INTERNAL_ERROR = "internal_error"
+    NOT_AUTHENTICATED = "not_authenticated"
+    DATASET_EXPIRED = "dataset_expired"
+    AUTH_UNAVAILABLE = "auth_unavailable"
+    INVALID_STEP = "invalid_step"
+    VERSION_CONFLICT = "version_conflict"
+    PREVIEW_MISMATCH = "preview_mismatch"
+    CONFIRMATION_REQUIRED = "confirmation_required"
+    NOTHING_TO_APPLY = "nothing_to_apply"
+    ANALYSIS_REQUIRED = "analysis_required"
+    RECOMMENDATION_MISMATCH = "recommendation_mismatch"
+    RECOMMENDATION_CLOSED = "recommendation_closed"
+    AI_UNAVAILABLE = "ai_unavailable"
+    AI_LIMIT_REACHED = "ai_limit_reached"
 
 
 # Default HTTP status for each code, so callers rarely need to pass one.
@@ -45,6 +58,19 @@ DEFAULT_STATUS: dict[ErrorCode, int] = {
     ErrorCode.VALIDATION_ERROR: status.HTTP_422_UNPROCESSABLE_CONTENT,
     ErrorCode.HTTP_ERROR: status.HTTP_400_BAD_REQUEST,
     ErrorCode.INTERNAL_ERROR: status.HTTP_500_INTERNAL_SERVER_ERROR,
+    ErrorCode.NOT_AUTHENTICATED: status.HTTP_401_UNAUTHORIZED,
+    ErrorCode.DATASET_EXPIRED: status.HTTP_410_GONE,
+    ErrorCode.AUTH_UNAVAILABLE: status.HTTP_503_SERVICE_UNAVAILABLE,
+    ErrorCode.INVALID_STEP: status.HTTP_422_UNPROCESSABLE_CONTENT,
+    ErrorCode.VERSION_CONFLICT: status.HTTP_409_CONFLICT,
+    ErrorCode.PREVIEW_MISMATCH: status.HTTP_409_CONFLICT,
+    ErrorCode.CONFIRMATION_REQUIRED: status.HTTP_400_BAD_REQUEST,
+    ErrorCode.NOTHING_TO_APPLY: status.HTTP_422_UNPROCESSABLE_CONTENT,
+    ErrorCode.ANALYSIS_REQUIRED: status.HTTP_409_CONFLICT,
+    ErrorCode.RECOMMENDATION_MISMATCH: status.HTTP_409_CONFLICT,
+    ErrorCode.RECOMMENDATION_CLOSED: status.HTTP_409_CONFLICT,
+    ErrorCode.AI_UNAVAILABLE: status.HTTP_503_SERVICE_UNAVAILABLE,
+    ErrorCode.AI_LIMIT_REACHED: status.HTTP_429_TOO_MANY_REQUESTS,
 }
 
 INTERNAL_ERROR_MESSAGE = (

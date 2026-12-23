@@ -1,7 +1,7 @@
 """Builds the AnalysisReport from a parsed dataset.
 
 Phase 3: dataset information. Phase 4: profile. Phase 5: quality checks.
-Phase 6 adds anomalies.
+Phase 6: possible anomalies (kept separate from the quality checks).
 """
 
 import time
@@ -12,6 +12,7 @@ from app.core.config import Settings
 from app.schemas.analysis_config import AnalysisConfig
 from app.schemas.quality import CheckResult, CheckStatus
 from app.schemas.report import AnalysisReport, ReportSummary
+from app.services.anomalies import run_anomaly_detection
 from app.services.profiling import profile_dataset
 from app.services.quality import run_quality_checks
 from app.services.uploads import ParsedDataset
@@ -40,7 +41,9 @@ def build_report(
     quality_checks = run_quality_checks(
         dataset.frame, config, profile, max_evidence=settings.max_evidence_items
     )
-    anomalies: list = []  # Phase 6
+    anomalies = run_anomaly_detection(
+        dataset.frame, config, profile, max_flags=settings.max_evidence_items
+    )
 
     return AnalysisReport(
         report_id=uuid4(),
@@ -50,6 +53,6 @@ def build_report(
         profile=profile,
         quality_checks=quality_checks,
         anomalies=anomalies,
-        summary=summarize(quality_checks),
+        summary=summarize(quality_checks, sum(result.flag_count for result in anomalies)),
         processing_time_ms=round((time.perf_counter() - started) * 1000, 1),
     )

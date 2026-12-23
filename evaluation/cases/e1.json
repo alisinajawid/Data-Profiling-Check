@@ -1,0 +1,83 @@
+[
+ {
+  "id": "missing_and_duplicate",
+  "csv": "id,name\nA,x\nB,\nA,y\n",
+  "config": {
+   "record_id_column": "id",
+   "required_columns": [
+    "name"
+   ],
+   "key_columns": [
+    "id"
+   ]
+  },
+  "expected": [
+   [
+    "completeness.required",
+    "B"
+   ],
+   [
+    "uniqueness.key",
+    "A"
+   ]
+  ]
+ },
+ {
+  "id": "range",
+  "csv": "id,qty\nA,5\nB,-1\nC,200\n",
+  "config": {
+   "record_id_column": "id",
+   "range_rules": [
+    {
+     "column": "qty",
+     "min": 0,
+     "max": 100
+    }
+   ]
+  },
+  "expected": [
+   [
+    "validity.range",
+    "B"
+   ],
+   [
+    "validity.range",
+    "C"
+   ]
+  ]
+ },
+ {
+  "id": "dates_and_totals",
+  "csv": "id,q,p,total,d\nA,2,3,6,2026-01-01\nB,2,3,7,2026-02-30\n",
+  "config": {
+   "record_id_column": "id",
+   "date_rules": [
+    {
+     "column": "d",
+     "format": "%Y-%m-%d"
+    }
+   ],
+   "consistency_rules": [
+    {
+     "name": "t",
+     "total_column": "total",
+     "factor_columns": [
+      "q",
+      "p"
+     ],
+     "tolerance": 0.01
+    }
+   ]
+  },
+  "expected": [
+   [
+    "validity.date",
+    "B"
+   ],
+   [
+    "consistency.product",
+    "B"
+   ]
+  ]
+ }
+]

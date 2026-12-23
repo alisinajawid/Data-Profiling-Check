@@ -12,6 +12,7 @@ Outputs (always the same, because the random seed is fixed):
 """
 
 import csv
+import json
 import random
 from pathlib import Path
 
@@ -105,10 +106,57 @@ def numeric_anomalies(rng: random.Random) -> tuple[list[dict], list[dict]]:
     return rows, labels
 
 
+# ---------------------------------------------------------------- messy_customers (A3)
+
+CUSTOMER_COLUMNS = ["customer_id", "name", "city", "signup_date", "amount"]
+FIRST_NAMES = ["Aigul", "Bakyt", "Chyngyz", "Dina", "Emil", "Farida", "Gulnara", "Hamid", "Iskender", "Jamila"]
+LAST_NAMES = ["Asanov", "Bekova", "Kasymov", "Toktogulova", "Usenov"]
+CITIES = ["Bishkek", "Bishkek", "Bishkek", "Osh", "Osh", "Karakol", "Naryn"]  # Bishkek is the most common
+
+
+def messy_customers() -> tuple[list[dict], list[dict]]:
+    """A file with formatting problems only: spaces, spelling variants, date formats,
+    empty rows and two bad amounts. Its own random generator, so the other fixtures
+    stay byte-for-byte the same."""
+    rng = random.Random(SEED + 1)
+    rows = []
+    for i in range(1, 41):
+        rows.append(
+            {
+                "customer_id": f"C{i:03d}",
+                "name": f"{FIRST_NAMES[i % 10]} {LAST_NAMES[i % 5]}",
+                "city": CITIES[rng.randrange(len(CITIES))],
+                "signup_date": f"2026-{rng.randint(1, 3):02d}-{rng.randint(10, 28):02d}",
+                "amount": f"{rng.randint(10, 500)}.{rng.choice(['0', '5'])}",
+            }
+        )
+    for index in (4, 11):  # leading / trailing spaces
+        rows[index]["name"] = f"  {rows[index]['name']}" if index == 4 else f"{rows[index]['name']}  "
+    rows[19]["name"] = rows[19]["name"].replace(" ", "   ")  # repeated inner spaces
+    rows[2]["city"], rows[8]["city"], rows[13]["city"] = "bishkek", "BISHKEK", "osh"
+    for index, day in zip((5, 15, 25, 35), ("05", "12", "21", "28")):
+        rows[index]["signup_date"] = f"{day}.01.2026"  # DD.MM.YYYY
+    for index in (9, 29):
+        rows[index]["signup_date"] = "2026/02/06"  # YYYY/MM/DD
+    rows[7]["amount"] = "12,5"  # decimal comma
+    rows[24]["amount"] = "abc"  # not a number
+    empty = {column: "" for column in CUSTOMER_COLUMNS}
+    rows.insert(17, dict(empty))  # file rows 18 and 34 are fully empty
+    rows.insert(33, dict(empty))
+    labels = [
+        {"rule_id": "empty_rows", "columns": CUSTOMER_COLUMNS},
+        {"rule_id": "stray_whitespace", "columns": ["name"]},
+        {"rule_id": "spelling_variants", "columns": ["city"]},
+        {"rule_id": "mixed_date_formats", "columns": ["signup_date"]},
+        {"rule_id": "wrong_type", "columns": ["amount"]},
+    ]
+    return rows, labels
+
+
 def write_csv(path: Path, rows: list[dict], columns: list[str]) -> None:
     path.parent.mkdir(parents=True, exist_ok=True)
     with path.open("w", encoding="utf-8", newline="") as handle:
-        writer = csv.DictWriter(handle, fieldnames=columns)
+        writer = csv.DictWriter(handle, fieldnames=columns, lineterminator="\n")
         writer.writeheader()
         writer.writerows(rows)
 
@@ -146,6 +194,23 @@ def main() -> None:
     labels = record_labels + anomaly_labels
     write_csv(GROUND_TRUTH / "ground_truth.csv", labels, list(labels[0]))
     write_invalid_samples()
+
+    customers, customer_labels = messy_customers()
+    write_csv(FIXTURES / "messy_customers.csv", customers, CUSTOMER_COLUMNS)
+    (GROUND_TRUTH / "recommendations_messy_customers.json").write_text(
+        json.dumps(customer_labels, indent=2) + "\n", encoding="utf-8", newline="\n"
+    )
+    quality_expected = [
+        {"rule_id": "invalid_date", "columns": ["event_date"]},
+        {"rule_id": "duplicate_key", "columns": ["record_id"]},
+        {"rule_id": "missing_required", "columns": ["category"]},
+        {"rule_id": "out_of_range", "columns": ["quantity"]},
+        {"rule_id": "inconsistent_total", "columns": ["total"]},
+        {"rule_id": "anomaly_review", "columns": ["total"]},
+    ]
+    (GROUND_TRUTH / "recommendations_quality_records.json").write_text(
+        json.dumps(quality_expected, indent=2) + "\n", encoding="utf-8", newline="\n"
+    )
     print(f"Wrote {len(records)} records, {len(measurements)} measurements, {len(labels)} labels.")
 
 

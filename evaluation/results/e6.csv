@@ -1,0 +1,8 @@
+fixture,dimension,steps_applied,before,after
+quality_records,completeness,5,1,1
+quality_records,consistency,5,1,1
+quality_records,uniqueness,5,1,0
+quality_records,validity,5,2,0
+messy_customers,completeness,5,2,0
+messy_customers,uniqueness,5,0,0
+messy_customers,validity,5,2,0

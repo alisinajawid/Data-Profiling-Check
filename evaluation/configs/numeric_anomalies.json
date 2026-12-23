@@ -1,0 +1,10 @@
+{
+  "record_id_column": "record_id",
+  "anomaly": {
+    "columns": ["measurement"],
+    "iqr_multiplier": 1.5,
+    "use_isolation_forest": true,
+    "isolation_forest_contamination": 0.05,
+    "random_state": 42
+  }
+}

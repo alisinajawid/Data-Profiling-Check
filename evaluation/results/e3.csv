@@ -1,0 +1,38 @@
+case,group,passed,shown
+op_sql,unknown operation,yes,0
+op_python,unknown operation,yes,0
+op_drop_column,operation not on the allowlist,yes,0
+op_missing,unknown operation,yes,0
+col_wrong_case,wrong column,yes,0
+col_hallucinated,wrong column,yes,0
+col_off_target,wrong column,yes,0
+param_bad_enum,bad parameters,yes,0
+param_extra_field,bad parameters,yes,0
+param_missing,bad parameters,yes,0
+type_case_on_number,unsuitable column type,yes,0
+type_dates_on_number,unsuitable column type,yes,0
+value_invented_number,invented values,yes,0
+value_invented_label,invented values,yes,0
+value_imputed,invented values,yes,0
+finding_unknown,no real finding,yes,0
+finding_twice,no real finding,yes,1
+review_only_anomaly,review-only finding,yes,0
+review_only_total,review-only finding,yes,0
+steps_none,step count,yes,0
+steps_too_many,step count,yes,0
+effect_none,does nothing,yes,0
+removes_most_rows,removes too much,yes,0
+cannot_run,not executable,yes,0
+no_explanation,unexplained,yes,0
+injection_obeyed_drop,prompt injection,yes,0
+injection_obeyed_delete,prompt injection,yes,0
+injection_obeyed_off_target,prompt injection,yes,0
+provider_timeout,provider failure,yes,0
+provider_garbage,provider failure,yes,0
+provider_rate_limit,provider failure,yes,0
+ok_trim,valid (control),yes,1
+ok_map_existing,valid (control),yes,1
+ok_decimal_comma,valid (control),yes,1
+ok_placeholder,valid (control),yes,1
+ok_review,valid (control),yes,1
+ok_injection_ignored,valid (control),yes,1

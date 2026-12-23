@@ -1,0 +1,36 @@
+[
+  {
+    "rule_id": "empty_rows",
+    "columns": [
+      "customer_id",
+      "name",
+      "city",
+      "signup_date",
+      "amount"
+    ]
+  },
+  {
+    "rule_id": "stray_whitespace",
+    "columns": [
+      "name"
+    ]
+  },
+  {
+    "rule_id": "spelling_variants",
+    "columns": [
+      "city"
+    ]
+  },
+  {
+    "rule_id": "mixed_date_formats",
+    "columns": [
+      "signup_date"
+    ]
+  },
+  {
+    "rule_id": "wrong_type",
+    "columns": [
+      "amount"
+    ]
+  }
+]

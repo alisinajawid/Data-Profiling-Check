@@ -32,7 +32,7 @@ from collections.abc import Callable
 
 import pandas as pd
 
-from app.schemas.analysis_config import AnalysisConfig, DateRule, ProductRule, RangeRule, TypeRule
+from app.schemas.analysis_config import AnalysisConfig, DateRule, ProductRule, RangeRule
 from app.schemas.common import CellValue, ColumnType
 from app.schemas.profile import DatasetProfile
 from app.schemas.quality import CheckResult, CheckStatus, Evidence, QualityDimension

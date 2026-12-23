@@ -1,0 +1,6 @@
+case,expected,found,false_positives,false_negatives,precision,recall,f1
+numeric_anomalies,3,3,0,0,1.0,1.0,1.0
+quality_records,5,5,0,0,1.0,1.0,1.0
+missing_and_duplicate,2,2,0,0,1.0,1.0,1.0
+range,2,2,0,0,1.0,1.0,1.0
+dates_and_totals,2,2,0,0,1.0,1.0,1.0
